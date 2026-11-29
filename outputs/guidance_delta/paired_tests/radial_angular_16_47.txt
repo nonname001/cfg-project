@@ -1,0 +1,15 @@
+per condition: typicality (radial), angular spread (all / on-manifold), real-image reference
+                  typ  angular, all  angular, on-manifold  angular dims (eff. rank)
+real            0.296         0.992                 0.992                     21.35
+w1              0.500         0.883                 0.880                     25.80
+cond_1          0.299         0.898                 0.878                     23.62
+cond_0.75       0.247         0.889                 0.872                     21.80
+cond_0.5        0.202         0.853                 0.844                     20.92
+wall_3          0.187         0.826                 0.811                     20.08
+score_1         0.196         0.835                 0.803                     19.16
+gstart_0.12     0.193         0.830                 0.816                     19.60
+scalar_1        0.235         0.898                 0.856                     21.31
+late_1          0.255         0.847                 0.790                     21.56
+swap_1          0.190         0.801                 0.752                     20.50
+tfeat_1.3333    0.249         0.859                 0.867                     21.85
+w4              0.175         0.755                 0.735                     18.75

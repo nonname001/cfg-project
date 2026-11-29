@@ -39,6 +39,7 @@ guidance along the targeted component, that is, guidance beyond w = 1. With exce
              step. One extra forward pass on the conditional rows; cannot be combined with hook-based parts.
   hcond_L    with htop_k: damp the class dependence of the top k heads of --head-ranking (their outputs before attn.proj)
              during the window.
+  mafter_1   with mcond: act only after the window (s_t >= EARLY_END) instead of during it.
   mcond_L    damp the class dependence of adaLN modulation chunks (mchunks_<bitmask over MOD_CHUNKS>, default all) in
              blocks mfrom_<b>..mto_<b> (default all) during the window.
   A '+' joins at most one of score/wrongclass/freq, one of tfeat/tfeatwrong and one late_w, e.g. tfeat_1.3333+score_1+late_5.
@@ -235,7 +236,7 @@ def run_condition(model, sample_fn, condition, seed, device, tables):
     parts = dict(parse(part) for part in condition.split("+"))
     LATENT, TOKEN = ("score", "wrongclass", "freq", "spec", "swap"), ("tfeat", "tfeatwrong", "tshuffle")
     EMBED = ("cond", "cads", "cnoise")  # act on the class embedding
-    MOD = ("mcond", "mchunks", "mfrom", "mto", "hcond", "htop")  # hcond_L: damp the top htop_k heads' class dependence  # mcond_L damps chosen adaLN modulation chunks (bitmask mchunks) in blocks mfrom..mto
+    MOD = ("mcond", "mchunks", "mfrom", "mto", "mafter", "hcond", "htop")  # hcond_L: damp the top htop_k heads' class dependence  # mcond_L damps chosen adaLN modulation chunks (bitmask mchunks) in blocks mfrom..mto
     TOKEN_MODIFIERS = ("tfeatlate", "tend", "trank", "tfrom")  # change how the token part acts; need tfeat or tfeatwrong
     SLG = ("slg", "slgfrom", "slgto")  # skip-layer guidance: needs the plain forward, so no hook-based parts with it
     assert not ("slg" in parts and set(parts) & {*TOKEN, *EMBED, *MOD}), f"slg cannot be combined with hook-based parts: {condition}"
@@ -384,10 +385,15 @@ def run_condition(model, sample_fn, condition, seed, device, tables):
     def modulation_hook(_module, _inputs, mod):
         # mcond: mod = adaLN_modulation(c), (2n, 6 * width): the only route by which the class reaches a block. Selected
         # chunks of the conditional rows move toward the null rows' values, as cond does to the embedding.
-        if not state["active"]:
-            return None
+        if "mafter" in parts:  # mafter_1: act only AFTER the window (s_t >= EARLY_END), at full strength
+            if state["active"]:
+                return None
+            alpha = 1 - parts["mcond"] * excess
+        else:
+            if not state["active"]:
+                return None
+            alpha = 1 - parts["mcond"] * state["g"] * excess
         width = mod.shape[1] // len(MOD_CHUNKS)
-        alpha = 1 - parts["mcond"] * state["g"] * excess
         cond = mod[:n].clone()
         for j in range(len(MOD_CHUNKS)):
             if int(parts.get("mchunks", 63)) >> j & 1:

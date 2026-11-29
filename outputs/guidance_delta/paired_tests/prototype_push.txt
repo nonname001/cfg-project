@@ -1,0 +1,41 @@
+samples per group: {np.str_('already dominant'): 20, np.str_('kept elsewhere'): 73, np.str_('moved to dominant'): 35}
+
+share of ||Delta||^2 along the class's mean Delta
+     s_t    already dominant      kept elsewhere   moved to dominant
+    0.06               0.737               0.656               0.711
+    0.12               0.412               0.363               0.412
+    0.20               0.139               0.132               0.132
+    0.31               0.028               0.028               0.025
+    0.41               0.008               0.007               0.004
+    0.57               0.002               0.001               0.001
+    0.71               0.001               0.001               0.001
+
+cos(Delta, toward the dominant subcluster's prototype)
+     s_t    already dominant      kept elsewhere   moved to dominant
+    0.06               0.079               0.013               0.114
+    0.12              -0.023              -0.082               0.026
+    0.20              -0.099              -0.124              -0.050
+    0.31              -0.131              -0.129              -0.072
+    0.41              -0.099              -0.098              -0.063
+    0.57              -0.039              -0.049              -0.035
+    0.71              -0.016              -0.022              -0.008
+
+cos(Delta, toward the sample's own w1 subcluster's prototype)
+     s_t    already dominant      kept elsewhere   moved to dominant
+    0.06               0.079               0.062               0.037
+    0.12              -0.023              -0.053              -0.022
+    0.20              -0.099              -0.103              -0.082
+    0.31              -0.131              -0.112              -0.075
+    0.41              -0.099              -0.088              -0.067
+    0.57              -0.039              -0.046              -0.023
+    0.71              -0.016              -0.020               0.003
+
+||Delta|| / ||f_cond||
+     s_t    already dominant      kept elsewhere   moved to dominant
+    0.06               0.185               0.154               0.140
+    0.12               0.147               0.140               0.119
+    0.20               0.145               0.136               0.118
+    0.31               0.164               0.138               0.127
+    0.41               0.153               0.135               0.132
+    0.57               0.132               0.122               0.131
+    0.71               0.104               0.101               0.108

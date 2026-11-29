@@ -313,3 +313,97 @@ Run SiT-L_2_sde, seeds 16-31, stopped after 3 conditions on the user's instructi
   condition-damping curve: score_1 +0.23 [-0.19,+0.61], gstart_0.2 +0.19 [-0.23,+0.58], gstart_0.12 +0.14 [-0.27,+0.51]; real
   sample +3.71. The curve is now monotone. All methods on one realistic frontier, confirmed. (realistic_diversity.py: the held-out
   real sample now has max(32, n_seeds) images; absolute realistic Vendi is lower at 46 seeds than at 32, compare within a table.)
+
+# Session 9 (2026-11-28): pivot to WHY generated diversity falls short of real, and WHY all interventions share one curve
+- One axis (bench/one_curve.py, paired_tests/one_curve_16_47.txt, figures/one_curve.png): typicality (mean cosine distance to
+  the real class mean) predicts on-manifold spread (pairwise distance among realistic samples only, not capped by precision) to
+  within +-0.02 for 17 of 20 conditions (range 0.22-0.69), from a fit through plain w and condition damping only. Precision also
+  follows typicality, except where the late seed-specific guidance is missing or scrambled: guidance early only -0.18
+  [-0.24,-0.11], swapped seed part -0.08 [-0.14,-0.03] (late guidance adds realism beyond typicality). Real images sit ABOVE the
+  spread fit (+0.065 at cond_1's typicality).
+- Offset vs spread (paired_tests/offset_spread_16_47.txt): every condition's class distribution is centred away from the real
+  one (w1 0.383, w4 0.292, damping ~0.21-0.25; sampling noise 0.122) and spread around its own centre 0.79 (w1) -> 0.47 (w4) vs real
+  0.67; number of directions barely changes (17.8 at w4 vs real 19.2). All conditions lie on one path in (offset, spread); the
+  closest to real is cond_1 (0.236, 0.650), also the best KID. On-manifold samples only: w4 offset 0.303 vs 0.142 for same-size
+  real subsets, w1 0.500 vs 0.233: the realistic samples themselves sit in a displaced part of the real manifold.
+- Subcluster bias (paired_tests/subcluster_bias_16_47.txt): guidance does not amplify the unguided bias (log over-production
+  correlation w1 vs w4 +0.17). w1's most over-produced subcluster: real 0.07, w1 0.35, w4 0.05 (noisy: ~9 realistic w1 samples per
+  class). w4's most-used: real 0.22, w1 0.10, w4 0.53. Guidance concentrates on each class's dominant real mode.
+- Real-image inversion (bench/invert_real.py; Euler backwards on SiT's grid with 4 fixed-point iterations per step, exact inverse:
+  w1 reconstruction error 0.3% RMS, DINO cosine 0.952; 24 validation images per class; bench/invert_analysis.py,
+  paired_tests/invert_analysis.txt, half-sample intervals):
+                 precision  centre offset  spread  on-manifold spread  subclusters  top share
+    real           0.85        0.153       0.662        0.446             5.58        0.33
+    inv_w1         0.71        0.167       0.679        0.483             5.87        0.31
+    inv_w4         0.78        0.300       0.457        0.218             3.36        0.52
+    gen_w4         0.71        0.293       0.467        0.220             3.33        0.50
+    gen_w1         0.28        0.386       0.787        0.689             5.68        0.32
+  => Guidance applied to real images' OWN noise produces the same collapsed distribution as from random noise (inv_w4 ~ gen_w4 on
+     every measure). At w1 those noises reproduce real diversity. The real-vs-w4 gap is made by guidance, not by the noise.
+  Per image: guidance keeps the subcluster of 0.75 of images from common subclusters but only 0.24 from rare ones; of those that
+  move, 0.29 (rare) to 0.56 (common) go to the class's dominant subcluster. Guidance erases rare modes even from their exact noise.
+  Recovered noise is Gaussian-like for every subcluster (mean square ~1.05, low-band share ~0.046-0.048; correlation with the
+  subcluster's real share -0.01 / +0.04): the model does not put rare-mode images in atypical noise.
+  But random noise at w1 (gen_w1) gives precision 0.28 vs 0.71 from real images' noise, though both look Gaussian by these
+  statistics: the unguided model's poor realism is about WHICH noises, invisible to marginal noise statistics.
+- Offset over time (bench/offset_over_t.py, paired_tests/offset_over_t.txt; generated x_hat (16 seeds) vs x_hat from real images
+  noised to the same t, w1 velocity; noise baseline ~0.09-0.11): w1 centre offset 0.20 at t 0.1 -> 0.31 at 0.3 -> 0.42 at the
+  final image: present from the start and growing. w4's x_hat spread matches real-derived x_hat at t 0.1 (0.595 vs 0.592) and
+  0.2 (0.641 vs 0.694), then collapses from t 0.3 (0.576 vs 0.750) to 0.45 vs 0.68 by 0.6: the DINO-space spread is lost in the
+  semantic phase, t ~0.2-0.6. (w4's x_hat uses the guided velocity; the reference uses w1, so w4 offsets are only indicative.)
+- embed_light.py now decodes 2 latents at a time (8 at once peaked at 6.7 GB).
+- PAUSED (user request) during the plain-w family: seeds 16-43 done for wall_1.5/2/2.5/3.5/5 (plus 44 for the first three); not
+  embedded yet. Resume: rerun logs/pivot_chain.sh (finished steps and batches are skipped; the invert steps redo nothing), then
+  `bench/one_curve.py --wfamily` for the effective-w test.
+- Resumed and finished the plain-w family (wall_1.5/2/2.5/3.5/5, seeds 16-47, embedded with embed_light). Effective-w test
+  (bench/one_curve.py --wfamily, paired_tests/one_curve_wfamily_16_47.txt, figures/one_curve_wfamily.png): fit through plain
+  w = 1..5. Diversity: every intervention has plain w's on-manifold spread at its typicality (|residual| <= 0.03; exceptions
+  guidance early only -0.07, swapped seed part -0.02). Effective w: score_1 2.79, gstart_0.12 2.85, cond_0.5 2.63, cond_0.75 2.00.
+  Precision is NOT one-dimensional: interventions that weaken only early guidance (keeping w4 after 0.3) beat plain w at equal
+  typicality: cond_0.75 +0.13 [+0.07,+0.19], cond_1 +0.13 [+0.08,+0.18], tfeat +0.12, gstart_0.2 +0.06 [+0.01,+0.12], score_1 +0.06
+  [-0.00,+0.12]; removing or scrambling late guidance loses: late_1 -0.08 [-0.14,-0.02], swap_1 -0.08 [-0.13,-0.02].
+  => Two parameters: typicality (radial concentration) sets diversity, and every intervention moves only along it; late
+     seed-specific guidance adds realism on top. Plain lower w gives that up, so early-acting interventions beat it at equal
+     diversity, and since they all keep late guidance equally, they share one curve.
+
+# Session 10 (2026-11-29): mechanism of the collapse
+- H1 "latent prototype push" (bench/prototype_push.py, paired_tests/prototype_push.txt; 16-seed w1 trajectories): the share of
+  Delta along the class's mean Delta is 0.66-0.74 at t 0.06, 0.13 at 0.2, ~0 after 0.4, the same for samples guidance moves into
+  the dominant subcluster and samples it leaves. Only at t 0.06 do moved samples' Delta point more toward the dominant
+  subcluster's latent prototype (cosine 0.11 vs 0.01). A shared push in LATENT space explains only the earliest phase; the
+  semantic collapse (t 0.2-0.6) happens when Delta is sample-specific in latent coordinates.
+- Inside the network (SiT-L_2_tokens cond_tokens.csv, w4, seeds 0-15; paired_tests/class_signal_shared_over_t.txt): the class
+  signal (cond - uncond tokens) stays shared across seeds through the semantic phase in the middle blocks: shared fraction
+  0.44-0.57 in blocks 8-14 at t 0.55 (chance 0.06), and a rank-16 subspace fit on 8 seeds captures 0.57-0.70 of it on the other 8.
+  Late blocks 16-23 become sample-specific (0.22-0.31 at 0.55). Hypothesis H1': a shared, low-rank class code in the middle
+  blocks, rendered into a sample-specific latent edit by the late blocks; guidance amplifies it, pulling every sample toward the
+  same semantic target.
+- Causal test running: remove the shared mid-block code (tfeat bases, blocks 8-15, rank 16) only after t = 0.3
+  (tfeat_0+tfeatlate_1.3333), control with the next class's bases (tfeatwrong_0+tfeatlate_1.3333), seeds 16-31.
+- Causal test, late shared mid-block code (bench/latecode_compare.py, paired_tests/latecode_16_31.txt; seeds 16-31, vs w4):
+  removing the class's rank-16 shared subspace in blocks 8-15 only after t = 0.3: typicality +0.050, on-manifold spread +0.051
+  [+0.02,+0.09], own spread +0.061, precision -0.27; centre offset +0.007 and subclusters +0.06 unchanged. Wrong-class control:
+  +0.017 / +0.027 / +0.023, precision -0.20. Guidance only after 0.3 (scalar_1) for comparison: on-manifold spread +0.100,
+  centre offset -0.058, subclusters +0.98, precision -0.20.
+  => Two stages: which mode a sample lands in (subcluster, centre offset) is set early (t < 0.3); the shared mid-block code
+     contributes class-specifically to contraction WITHIN the mode in the semantic phase, but removing it per token costs realism.
+- Queued: adaLN class dependence removed in blocks 8-15 after t = 0.3 (shifts only; all chunks), seeds 16-31; then inverted real
+  images regenerated with guidance only after 0.3 / after 0.12 / before 0.3 (bench/invert_regen.py).
+- adaLN class dependence removed only after t = 0.3 in blocks 8-15 (new mafter_1 option; paired_tests/adaln_after_16_31.txt; seeds
+  16-31, vs w4): shifts only (mchunks_9): typicality +0.013, on-manifold spread +0.009 (n.s.), precision -0.09, offset -0.001,
+  subclusters +0.26. All six chunks: typicality +0.072, on-manifold spread +0.100 [+0.05,+0.15], own spread +0.098, precision -0.29,
+  offset +0.011, subclusters +0.29 (n.s.).
+  => The sample-independent additive shift is NOT the carrier; the multiplicative class modulation (scale/gate) of the middle
+     blocks after t = 0.3 drives both the within-mode contraction and the realism, which is why the two trade off. Mode selection
+     (subclusters, centre offset) is untouched by it and happens earlier.
+- Window regeneration from real images' noise (bench/invert_regen.py, paired_tests/invert_windows.txt; 24 per class): rare-mode
+  keep rate w1 0.90, guidance only before 0.3 0.29 [0.18,0.40] (precision 0.47), only after 0.12 0.25 (precision 0.80), only after
+  0.3 0.39 [0.26,0.53] (precision 0.76), w4 0.24. CORRECTION to "mode selection is early": either phase alone erases most rare
+  modes (early ~90%, late ~75% of the loss); skipping the first 12% saves none.
+- Pooled 32 seeds (16-47; paired_tests/mechanism_causal_16_47.txt): all adaLN class dependence removed in blocks 8-15 after 0.3:
+  on-manifold spread +0.093 [+0.06,+0.13], subclusters +0.54 [+0.12,+0.89], precision -0.30; shifts only +0.002, -0.10; shared
+  rank-16 code +0.050 [+0.03,+0.07] vs wrong-class +0.027 [+0.01,+0.04]. Replicates on fresh seeds 32-47.
+- Late blocks 16-23, all adaLN class dependence after 0.3 (paired_tests/adaln_mid_vs_late_16_31.txt): spread +0.144, precision
+  -0.46, subclusters -0.37. Same exchange rate as the middle blocks (~0.31 spread per unit precision): weakening class conditioning
+  anywhere after 0.3 trades diversity for realism at one rate.
+- (The analysis watcher hung on stdin; the analyses above ran at 10:35, after the 10:00 target.)
