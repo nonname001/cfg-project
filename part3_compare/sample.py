@@ -35,7 +35,7 @@ def main():
     for spec in a.methods:
         methods.build(spec)  # fail fast on a bad spec before loading the model
     (out / "manifest.json").write_text(json.dumps(dict(
-        weights=Path(a.weights).name, model=a.model, labels=LABELS, steps=STEPS, sampler="euler, own loop (see check.py)",
+        weights=Path(a.weights).name, model=a.model, labels=LABELS, steps=STEPS, sampler="euler, own loop",
         torch=torch.__version__, platform=platform.platform()), indent=2))
 
     model = load_model(a.weights, a.model, a.device)

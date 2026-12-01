@@ -1,0 +1,231 @@
+
+==== 2026-11-25 04:24:37  fit_score.py --classes 0-99 --seeds 0-15 --bf16 --out runs/score_basis_100_s16.npz
+w=4.0 seed 0: 15 steps, 100 classes
+w=4.0 seed 1: 15 steps, 100 classes
+w=4.0 seed 2: 15 steps, 100 classes
+w=4.0 seed 3: 15 steps, 100 classes
+w=4.0 seed 4: 15 steps, 100 classes
+w=4.0 seed 5: 15 steps, 100 classes
+w=4.0 seed 6: 15 steps, 100 classes
+w=4.0 seed 7: 15 steps, 100 classes
+w=4.0 seed 8: 15 steps, 100 classes
+w=4.0 seed 9: 15 steps, 100 classes
+w=4.0 seed 10: 15 steps, 100 classes
+w=4.0 seed 11: 15 steps, 100 classes
+w=4.0 seed 12: 15 steps, 100 classes
+w=4.0 seed 13: 15 steps, 100 classes
+w=4.0 seed 14: 15 steps, 100 classes
+w=4.0 seed 15: 15 steps, 100 classes
+w=1.0 seed 0: 15 steps, 100 classes
+w=1.0 seed 1: 15 steps, 100 classes
+w=1.0 seed 2: 15 steps, 100 classes
+w=1.0 seed 3: 15 steps, 100 classes
+w=1.0 seed 4: 15 steps, 100 classes
+w=1.0 seed 5: 15 steps, 100 classes
+w=1.0 seed 6: 15 steps, 100 classes
+w=1.0 seed 7: 15 steps, 100 classes
+w=1.0 seed 8: 15 steps, 100 classes
+w=1.0 seed 9: 15 steps, 100 classes
+w=1.0 seed 10: 15 steps, 100 classes
+w=1.0 seed 11: 15 steps, 100 classes
+w=1.0 seed 12: 15 steps, 100 classes
+w=1.0 seed 13: 15 steps, 100 classes
+w=1.0 seed 14: 15 steps, 100 classes
+w=1.0 seed 15: 15 steps, 100 classes
+saved runs/score_basis_100_s16.npz; variance of the mean Delta captured by rank 3: min 0.868, median 0.966, max 0.995
+
+==== 2026-11-25 04:36:00  C:\Users\Yxq25\AppData\Local\Temp\claude\1e7d05091d1833eb\c4b2ab40-89ac-417b-8a80-b665606de3e9\scratchpad\compare_basis.py
+8 vs 16 seeds, 100 classes: subspace overlap median 0.7564, min 0.5543; |cos| of first direction median 0.9903, min 0.8446
+
+==== 2026-11-25 04:36:00  fid_sample.py --methods cfg_w4 score:basis=runs/score_basis_1000_s8.npz cfg_w2 cfg_w3 cfg_w1 cfg_w1.5 cfg_w6 --n 3000
+Cannot initialize model with low cpu memory usage because `accelerate` was not found in the environment. Defaulting to `low_cpu_mem_usage=False`. It is strongly recommended to install `accelerate` for faster and less memory-intense model loading. You can do so with: 
+```
+pip install accelerate
+```
+.
+cfg_w4                       shard  1:  728.3s, 1.37 images/s
+cfg_w4                       shard  2:  728.0s, 1.37 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w4\samples_3000.npz
+score:basis=runs/score_basis_1000_s8.npz shard  0:  728.8s, 1.37 images/s
+score:basis=runs/score_basis_1000_s8.npz shard  1:  728.5s, 1.37 images/s
+score:basis=runs/score_basis_1000_s8.npz shard  2:  728.4s, 1.37 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\score_basis=score_basis_1000_s8\samples_3000.npz
+cfg_w2                       shard  0:  974.9s, 1.03 images/s
+cfg_w2                       shard  1:  866.8s, 1.15 images/s
+cfg_w2                       shard  2:  849.7s, 1.18 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w2\samples_3000.npz
+cfg_w3                       shard  0:  847.8s, 1.18 images/s
+
+==== 2026-11-26 00:27:11  C:\Users\Yxq25\AppData\Local\Temp\claude\1e7d05091d1833eb\c4b2ab40-89ac-417b-8a80-b665606de3e9\scratchpad\compare_basis.py
+8 vs 16 seeds, 100 classes: subspace overlap median 0.7564, min 0.5543; |cos| of first direction median 0.9903, min 0.8446
+
+==== 2026-11-26 00:27:11  fid_sample.py --methods cfg_w4 score:basis=runs/score_basis_1000_s8.npz cfg_w2 cfg_w3 cfg_w1 cfg_w1.5 cfg_w6 --n 3000
+Cannot initialize model with low cpu memory usage because `accelerate` was not found in the environment. Defaulting to `low_cpu_mem_usage=False`. It is strongly recommended to install `accelerate` for faster and less memory-intense model loading. You can do so with: 
+```
+pip install accelerate
+```
+.
+cfg_w3                       shard  1:  891.3s, 1.12 images/s
+cfg_w3                       shard  2:  814.2s, 1.23 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w3\samples_3000.npz
+cfg_w1                       shard  0: 1098.7s, 0.91 images/s
+cfg_w1                       shard  1: 1050.8s, 0.95 images/s
+cfg_w1                       shard  2: 1051.2s, 0.95 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w1\samples_3000.npz
+cfg_w1.5                     shard  0:  852.7s, 1.17 images/s
+cfg_w1.5                     shard  1:  823.8s, 1.21 images/s
+cfg_w1.5                     shard  2:  823.1s, 1.21 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w1.5\samples_3000.npz
+cfg_w6                       shard  0:  824.0s, 1.21 images/s
+cfg_w6                       shard  1:  823.7s, 1.21 images/s
+cfg_w6                       shard  2:  824.5s, 1.21 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w6\samples_3000.npz
+
+==== 2026-11-26 03:12:15  fid_eval.py --n 3000
+features C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w1\samples_3000.npz
+cfg_w1                       FID   22.60  IS  119.9  P 0.658  R 0.788  Vendi 2.599  MSS 0.349  FD_DINO   346.3
+features C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w1.5\samples_3000.npz
+cfg_w1.5                     FID   12.45  IS  258.6  P 0.810  R 0.809  Vendi 2.369  MSS 0.462  FD_DINO   210.5
+cfg_w2                       FID   13.17  IS  352.4  P 0.873  R 0.803  Vendi 2.204  MSS 0.537  FD_DINO   170.6
+C:\Users\Yxq25\Desktop\cfg-project\baselines\fid_eval.py:74: LinAlgWarning: Matrix is singular. The result might be inaccurate or the array might not have a square root.
+  covmean = linalg.sqrtm(sigma1.dot(sigma2))
+cfg_w3                       FID   17.95  IS  447.1  P 0.909  R 0.775  Vendi 2.020  MSS 0.617  FD_DINO   165.5
+cfg_w4                       FID   20.54  IS  477.2  P 0.910  R 0.772  Vendi 1.939  MSS 0.651  FD_DINO   177.2
+features C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w6\samples_3000.npz
+cfg_w6                       FID   23.26  IS  496.1  P 0.901  R 0.762  Vendi 1.867  MSS 0.682  FD_DINO   199.2
+score_basis=score_basis_1000_s8 FID   18.28  IS  463.0  P 0.895  R 0.796  Vendi 2.017  MSS 0.617  FD_DINO   161.3
+
+==== 2026-11-26 03:14:28  fid_sample.py --methods cfg_w4 score:basis=runs/score_basis_1000_s8.npz cfg_w2 cfg_w3 cfg_w1 cfg_w1.5 cfg_w6 --n 10000
+Cannot initialize model with low cpu memory usage because `accelerate` was not found in the environment. Defaulting to `low_cpu_mem_usage=False`. It is strongly recommended to install `accelerate` for faster and less memory-intense model loading. You can do so with: 
+```
+pip install accelerate
+```
+.
+cfg_w4                       shard  3:  723.9s, 1.38 images/s
+cfg_w4                       shard  4:  724.2s, 1.38 images/s
+cfg_w4                       shard  5:  724.5s, 1.38 images/s
+cfg_w4                       shard  6:  724.4s, 1.38 images/s
+cfg_w4                       shard  7:  724.6s, 1.38 images/s
+cfg_w4                       shard  8:  724.5s, 1.38 images/s
+cfg_w4                       shard  9:  724.4s, 1.38 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w4\samples_10000.npz
+score:basis=runs/score_basis_1000_s8.npz shard  3:  725.0s, 1.38 images/s
+score:basis=runs/score_basis_1000_s8.npz shard  4:  725.0s, 1.38 images/s
+score:basis=runs/score_basis_1000_s8.npz shard  5:  725.2s, 1.38 images/s
+score:basis=runs/score_basis_1000_s8.npz shard  6:  725.3s, 1.38 images/s
+score:basis=runs/score_basis_1000_s8.npz shard  7:  725.1s, 1.38 images/s
+score:basis=runs/score_basis_1000_s8.npz shard  8:  725.0s, 1.38 images/s
+score:basis=runs/score_basis_1000_s8.npz shard  9:  725.1s, 1.38 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\score_basis=score_basis_1000_s8\samples_10000.npz
+cfg_w2                       shard  3:  724.5s, 1.38 images/s
+cfg_w2                       shard  4:  945.0s, 1.06 images/s
+cfg_w2                       shard  5:  809.1s, 1.24 images/s
+cfg_w2                       shard  6:  808.0s, 1.24 images/s
+cfg_w2                       shard  7:  808.8s, 1.24 images/s
+cfg_w2                       shard  8:  808.3s, 1.24 images/s
+cfg_w2                       shard  9:  808.4s, 1.24 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w2\samples_10000.npz
+cfg_w3                       shard  3:  808.6s, 1.24 images/s
+cfg_w3                       shard  4:  808.2s, 1.24 images/s
+cfg_w3                       shard  5:  808.5s, 1.24 images/s
+cfg_w3                       shard  6:  809.7s, 1.23 images/s
+cfg_w3                       shard  7:  819.5s, 1.22 images/s
+cfg_w3                       shard  8: 6345.0s, 0.16 images/s
+cfg_w3                       shard  9:  812.0s, 1.23 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w3\samples_10000.npz
+cfg_w1                       shard  3: 1572.9s, 0.64 images/s
+cfg_w1                       shard  4:  879.7s, 1.14 images/s
+cfg_w1                       shard  5:  880.8s, 1.14 images/s
+cfg_w1                       shard  6:  881.4s, 1.13 images/s
+cfg_w1                       shard  7:  862.9s, 1.16 images/s
+cfg_w1                       shard  8:  851.4s, 1.17 images/s
+cfg_w1                       shard  9:  851.1s, 1.17 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w1\samples_10000.npz
+cfg_w1.5                     shard  3:  852.0s, 1.17 images/s
+cfg_w1.5                     shard  4:  851.2s, 1.17 images/s
+cfg_w1.5                     shard  5:  852.2s, 1.17 images/s
+cfg_w1.5                     shard  6:  852.0s, 1.17 images/s
+cfg_w1.5                     shard  7:  851.8s, 1.17 images/s
+cfg_w1.5                     shard  8:  851.3s, 1.17 images/s
+cfg_w1.5                     shard  9:  851.8s, 1.17 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w1.5\samples_10000.npz
+cfg_w6                       shard  3:  850.6s, 1.18 images/s
+cfg_w6                       shard  4:  851.5s, 1.17 images/s
+cfg_w6                       shard  5:  851.5s, 1.17 images/s
+cfg_w6                       shard  6:  852.1s, 1.17 images/s
+cfg_w6                       shard  7:  851.5s, 1.17 images/s
+cfg_w6                       shard  8:  851.8s, 1.17 images/s
+cfg_w6                       shard  9:  851.0s, 1.18 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w6\samples_10000.npz
+
+==== 2026-11-26 15:58:11  fid_eval.py --n 10000
+features C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w1\samples_10000.npz
+cfg_w1                       FID   14.10  IS  123.4  P 0.664  R 0.742  Vendi 6.585  MSS 0.345  FD_DINO   275.3
+features C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w1.5\samples_10000.npz
+cfg_w1.5                     FID    4.82  IS  264.0  P 0.810  R 0.674  Vendi 5.262  MSS 0.464  FD_DINO   147.2
+cfg_w2                       FID    6.13  IS  361.1  P 0.868  R 0.601  Vendi 4.491  MSS 0.539  FD_DINO   112.3
+cfg_w3                       FID   11.52  IS  449.1  P 0.909  R 0.474  Vendi 3.754  MSS 0.616  FD_DINO   112.3
+cfg_w4                       FID   14.70  IS  485.2  P 0.909  R 0.406  Vendi 3.423  MSS 0.653  FD_DINO   127.0
+features C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\cfg_w6\samples_10000.npz
+cfg_w6                       FID   17.36  IS  504.5  P 0.902  R 0.348  Vendi 3.138  MSS 0.686  FD_DINO   152.4
+C:\Users\Yxq25\Desktop\cfg-project\baselines\fid_eval.py:74: LinAlgWarning: Matrix is singular. The result might be inaccurate or the array might not have a square root.
+  covmean = linalg.sqrtm(sigma1.dot(sigma2))
+score_basis=score_basis_1000_s8 FID   11.45  IS  470.2  P 0.895  R 0.498  Vendi 3.746  MSS 0.613  FD_DINO   106.7
+
+==== 2026-11-26 16:03:23  fid_sample.py --methods score:lam=0.5,basis=runs/score_basis_1000_s8.npz interval fdg apg cond --n 10000
+Cannot initialize model with low cpu memory usage because `accelerate` was not found in the environment. Defaulting to `low_cpu_mem_usage=False`. It is strongly recommended to install `accelerate` for faster and less memory-intense model loading. You can do so with: 
+```
+pip install accelerate
+```
+.
+score:lam=0.5,basis=runs/score_basis_1000_s8.npz shard  0:  726.9s, 1.38 images/s
+score:lam=0.5,basis=runs/score_basis_1000_s8.npz shard  1:  727.1s, 1.38 images/s
+score:lam=0.5,basis=runs/score_basis_1000_s8.npz shard  2:  727.1s, 1.38 images/s
+score:lam=0.5,basis=runs/score_basis_1000_s8.npz shard  3:  726.8s, 1.38 images/s
+score:lam=0.5,basis=runs/score_basis_1000_s8.npz shard  4:  726.8s, 1.38 images/s
+score:lam=0.5,basis=runs/score_basis_1000_s8.npz shard  5:  726.7s, 1.38 images/s
+score:lam=0.5,basis=runs/score_basis_1000_s8.npz shard  6:  726.8s, 1.38 images/s
+score:lam=0.5,basis=runs/score_basis_1000_s8.npz shard  7:  726.6s, 1.38 images/s
+score:lam=0.5,basis=runs/score_basis_1000_s8.npz shard  8:  726.8s, 1.38 images/s
+score:lam=0.5,basis=runs/score_basis_1000_s8.npz shard  9:  727.4s, 1.37 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\score_lam=0.5,basis=score_basis_1000_s8\samples_10000.npz
+interval                     shard  0:  726.2s, 1.38 images/s
+interval                     shard  1:  726.1s, 1.38 images/s
+interval                     shard  2:  726.9s, 1.38 images/s
+interval                     shard  3:  729.4s, 1.37 images/s
+interval                     shard  4:  731.8s, 1.37 images/s
+interval                     shard  5:  731.2s, 1.37 images/s
+interval                     shard  6:  733.4s, 1.36 images/s
+interval                     shard  7:  732.3s, 1.37 images/s
+interval                     shard  8:  732.4s, 1.37 images/s
+interval                     shard  9:  730.9s, 1.37 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\interval\samples_10000.npz
+fdg                          shard  0:  730.7s, 1.37 images/s
+fdg                          shard  1:  731.2s, 1.37 images/s
+fdg                          shard  2:  732.1s, 1.37 images/s
+fdg                          shard  3:  731.4s, 1.37 images/s
+fdg                          shard  4:  731.2s, 1.37 images/s
+fdg                          shard  5:  730.7s, 1.37 images/s
+fdg                          shard  6:  730.7s, 1.37 images/s
+fdg                          shard  7:  730.8s, 1.37 images/s
+fdg                          shard  8:  730.6s, 1.37 images/s
+fdg                          shard  9:  730.4s, 1.37 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\fdg\samples_10000.npz
+apg                          shard  0:  730.5s, 1.37 images/s
+apg                          shard  1:  730.4s, 1.37 images/s
+apg                          shard  2:  730.4s, 1.37 images/s
+apg                          shard  3:  730.4s, 1.37 images/s
+apg                          shard  4:  730.1s, 1.37 images/s
+apg                          shard  5:  730.0s, 1.37 images/s
+apg                          shard  6:  730.1s, 1.37 images/s
+apg                          shard  7:  729.8s, 1.37 images/s
+apg                          shard  8:  730.2s, 1.37 images/s
+apg                          shard  9:  730.3s, 1.37 images/s
+packed C:\Users\Yxq25\Desktop\cfg-project\baselines\runs\fid\apg\samples_10000.npz
+cond                         shard  0:  729.9s, 1.37 images/s
+cond                         shard  1: 1752.1s, 0.57 images/s
+cond                         shard  2:  889.8s, 1.12 images/s
+cond                         shard  3:  892.9s, 1.12 images/s
+cond                         shard  4:  891.6s, 1.12 images/s
+cond                         shard  5:  893.3s, 1.12 images/s
+cond                         shard  6:  835.1s, 1.20 images/s

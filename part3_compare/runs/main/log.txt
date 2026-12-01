@@ -1,0 +1,265 @@
+w=4.0 seed 0: 15 steps
+w=4.0 seed 1: 15 steps
+w=4.0 seed 2: 15 steps
+w=4.0 seed 3: 15 steps
+w=4.0 seed 4: 15 steps
+w=4.0 seed 5: 15 steps
+w=4.0 seed 6: 15 steps
+w=4.0 seed 7: 15 steps
+w=4.0 seed 8: 15 steps
+w=4.0 seed 9: 15 steps
+w=4.0 seed 10: 15 steps
+w=4.0 seed 11: 15 steps
+w=4.0 seed 12: 15 steps
+w=4.0 seed 13: 15 steps
+w=4.0 seed 14: 15 steps
+w=4.0 seed 15: 15 steps
+w=1.0 seed 0: 15 steps
+w=1.0 seed 1: 15 steps
+w=1.0 seed 2: 15 steps
+w=1.0 seed 3: 15 steps
+w=1.0 seed 4: 15 steps
+w=1.0 seed 5: 15 steps
+w=1.0 seed 6: 15 steps
+w=1.0 seed 7: 15 steps
+w=1.0 seed 8: 15 steps
+w=1.0 seed 9: 15 steps
+w=1.0 seed 10: 15 steps
+w=1.0 seed 11: 15 steps
+w=1.0 seed 12: 15 steps
+w=1.0 seed 13: 15 steps
+w=1.0 seed 14: 15 steps
+w=1.0 seed 15: 15 steps
+saved /Users/yuexinqi/Documents/GitHub/cfg-project/baselines/runs/score_basis.npz; variance of the mean Delta captured by rank 3: 0.941, 0.974, 0.940, 0.967, 0.882, 0.983, 0.939, 0.954
+cfg_w1                   seed 100: 65.3s
+cfg_w1.5                 seed 100: 65.0s
+cfg_w2                   seed 100: 64.1s
+cfg_w3                   seed 100: 63.1s
+cfg_w4                   seed 100: 63.1s
+interval                 seed 100: 63.1s
+linear                   seed 100: 63.5s
+cads                     seed 100: 63.2s
+cads:s=0.05              seed 100: 62.8s
+apg                      seed 100: 63.1s
+fdg                      seed 100: 62.9s
+score                    seed 100: 62.9s
+cond                     seed 100: 62.5s
+cfg_w1                   seed 101: 63.3s
+cfg_w1.5                 seed 101: 64.3s
+cfg_w2                   seed 101: 65.1s
+cfg_w3                   seed 101: 65.1s
+cfg_w4                   seed 101: 65.4s
+interval                 seed 101: 65.2s
+linear                   seed 101: 65.1s
+cads                     seed 101: 65.1s
+cads:s=0.05              seed 101: 65.0s
+apg                      seed 101: 65.1s
+fdg                      seed 101: 65.1s
+score                    seed 101: 65.0s
+cond                     seed 101: 65.1s
+cfg_w1                   seed 102: 65.0s
+cfg_w1.5                 seed 102: 65.0s
+cfg_w2                   seed 102: 65.4s
+cfg_w3                   seed 102: 65.3s
+cfg_w4                   seed 102: 65.4s
+interval                 seed 102: 65.3s
+linear                   seed 102: 65.3s
+cads                     seed 102: 65.2s
+cads:s=0.05              seed 102: 65.0s
+apg                      seed 102: 64.8s
+fdg                      seed 102: 65.0s
+score                    seed 102: 65.3s
+cond                     seed 102: 65.3s
+cfg_w1                   seed 103: 65.4s
+cfg_w1.5                 seed 103: 65.5s
+cfg_w2                   seed 103: 65.4s
+cfg_w3                   seed 103: 65.4s
+cfg_w4                   seed 103: 65.3s
+interval                 seed 103: 65.3s
+linear                   seed 103: 65.4s
+cads                     seed 103: 64.2s
+cads:s=0.05              seed 103: 62.7s
+apg                      seed 103: 62.8s
+fdg                      seed 103: 62.8s
+score                    seed 103: 62.8s
+cond                     seed 103: 62.8s
+cfg_w1                   seed 104: 62.9s
+cfg_w1.5                 seed 104: 62.8s
+cfg_w2                   seed 104: 62.8s
+cfg_w3                   seed 104: 62.9s
+cfg_w4                   seed 104: 62.8s
+interval                 seed 104: 62.7s
+linear                   seed 104: 62.7s
+cads                     seed 104: 62.8s
+cads:s=0.05              seed 104: 62.8s
+apg                      seed 104: 62.7s
+fdg                      seed 104: 62.7s
+score                    seed 104: 62.7s
+cond                     seed 104: 62.8s
+cfg_w1                   seed 105: 62.7s
+cfg_w1.5                 seed 105: 62.7s
+cfg_w2                   seed 105: 62.7s
+cfg_w3                   seed 105: 62.7s
+cfg_w4                   seed 105: 77.3s
+interval                 seed 105: 85.9s
+linear                   seed 105: 108.2s
+cads                     seed 105: 107.3s
+cads:s=0.05              seed 105: 106.0s
+apg                      seed 105: 106.6s
+fdg                      seed 105: 128.9s
+score                    seed 105: 124.0s
+cond                     seed 105: 78.0s
+cfg_w1                   seed 106: 63.3s
+cfg_w1.5                 seed 106: 63.3s
+cfg_w2                   seed 106: 63.3s
+cfg_w3                   seed 106: 63.4s
+cfg_w4                   seed 106: 62.4s
+interval                 seed 106: 61.1s
+linear                   seed 106: 63.4s
+cads                     seed 106: 63.5s
+cads:s=0.05              seed 106: 63.4s
+apg                      seed 106: 63.3s
+fdg                      seed 106: 63.4s
+score                    seed 106: 63.3s
+cond                     seed 106: 63.4s
+cfg_w1                   seed 107: 63.3s
+cfg_w1.5                 seed 107: 63.3s
+cfg_w2                   seed 107: 63.4s
+cfg_w3                   seed 107: 63.6s
+cfg_w4                   seed 107: 63.4s
+interval                 seed 107: 63.4s
+linear                   seed 107: 62.9s
+cads                     seed 107: 61.3s
+cads:s=0.05              seed 107: 61.3s
+apg                      seed 107: 61.2s
+fdg                      seed 107: 61.2s
+score                    seed 107: 61.2s
+cond                     seed 107: 61.2s
+embedded apg seed_100
+embedded apg seed_101
+embedded apg seed_102
+embedded apg seed_103
+embedded apg seed_104
+embedded apg seed_105
+embedded apg seed_106
+embedded apg seed_107
+embedded cads seed_100
+embedded cads seed_101
+embedded cads seed_102
+embedded cads seed_103
+embedded cads seed_104
+embedded cads seed_105
+embedded cads seed_106
+embedded cads seed_107
+embedded cads:s=0.05 seed_100
+embedded cads:s=0.05 seed_101
+embedded cads:s=0.05 seed_102
+embedded cads:s=0.05 seed_103
+embedded cads:s=0.05 seed_104
+embedded cads:s=0.05 seed_105
+embedded cads:s=0.05 seed_106
+embedded cads:s=0.05 seed_107
+embedded cfg_w1 seed_100
+embedded cfg_w1 seed_101
+embedded cfg_w1 seed_102
+embedded cfg_w1 seed_103
+embedded cfg_w1 seed_104
+embedded cfg_w1 seed_105
+embedded cfg_w1 seed_106
+embedded cfg_w1 seed_107
+embedded cfg_w1.5 seed_100
+embedded cfg_w1.5 seed_101
+embedded cfg_w1.5 seed_102
+embedded cfg_w1.5 seed_103
+embedded cfg_w1.5 seed_104
+embedded cfg_w1.5 seed_105
+embedded cfg_w1.5 seed_106
+embedded cfg_w1.5 seed_107
+embedded cfg_w2 seed_100
+embedded cfg_w2 seed_101
+embedded cfg_w2 seed_102
+embedded cfg_w2 seed_103
+embedded cfg_w2 seed_104
+embedded cfg_w2 seed_105
+embedded cfg_w2 seed_106
+embedded cfg_w2 seed_107
+embedded cfg_w3 seed_100
+embedded cfg_w3 seed_101
+embedded cfg_w3 seed_102
+embedded cfg_w3 seed_103
+embedded cfg_w3 seed_104
+embedded cfg_w3 seed_105
+embedded cfg_w3 seed_106
+embedded cfg_w3 seed_107
+embedded cfg_w4 seed_100
+embedded cfg_w4 seed_101
+embedded cfg_w4 seed_102
+embedded cfg_w4 seed_103
+embedded cfg_w4 seed_104
+embedded cfg_w4 seed_105
+embedded cfg_w4 seed_106
+embedded cfg_w4 seed_107
+embedded cond seed_100
+embedded cond seed_101
+embedded cond seed_102
+embedded cond seed_103
+embedded cond seed_104
+embedded cond seed_105
+embedded cond seed_106
+embedded cond seed_107
+embedded fdg seed_100
+embedded fdg seed_101
+embedded fdg seed_102
+embedded fdg seed_103
+embedded fdg seed_104
+embedded fdg seed_105
+embedded fdg seed_106
+embedded fdg seed_107
+embedded interval seed_100
+embedded interval seed_101
+embedded interval seed_102
+embedded interval seed_103
+embedded interval seed_104
+embedded interval seed_105
+embedded interval seed_106
+embedded interval seed_107
+embedded linear seed_100
+embedded linear seed_101
+embedded linear seed_102
+embedded linear seed_103
+embedded linear seed_104
+embedded linear seed_105
+embedded linear seed_106
+embedded linear seed_107
+embedded score seed_100
+embedded score seed_101
+embedded score seed_102
+embedded score seed_103
+embedded score seed_104
+embedded score seed_105
+embedded score seed_106
+embedded score seed_107
+13 methods, 8 shared seeds
+Traceback (most recent call last):
+  File "/Users/yuexinqi/Documents/GitHub/cfg-project/baselines/evaluate.py", line 278, in <module>
+    main()
+    ~~~~^^
+  File "/Users/yuexinqi/Documents/GitHub/cfg-project/baselines/evaluate.py", line 265, in main
+    plot_tradeoff(rows, run / "tradeoff.png")
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yuexinqi/Documents/GitHub/cfg-project/baselines/evaluate.py", line 188, in plot_tradeoff
+    ax.errorbar(r["p_target"], r["vendi_dino"], xerr=[[r["p_target"] - r["p_target_lo"]], [r["p_target_hi"] - r["p_target"]]],
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                yerr=[[r["vendi_dino"] - r["vendi_dino_lo"]], [r["vendi_dino_hi"] - r["vendi_dino"]]], fmt="o", capsize=2)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yuexinqi/miniconda3/lib/python3.13/site-packages/matplotlib/_api/deprecation.py", line 453, in wrapper
+    return func(*args, **kwargs)
+  File "/Users/yuexinqi/miniconda3/lib/python3.13/site-packages/matplotlib/__init__.py", line 1521, in inner
+    return func(
+        ax,
+        *map(cbook.sanitize_sequence, args),
+        **{k: cbook.sanitize_sequence(v) for k, v in kwargs.items()})
+  File "/Users/yuexinqi/miniconda3/lib/python3.13/site-packages/matplotlib/axes/_axes.py", line 3822, in errorbar
+    raise ValueError(
+        f"'{dep_axis}err' must not contain negative values")
+ValueError: 'yerr' must not contain negative values

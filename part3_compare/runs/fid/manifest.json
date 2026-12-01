@@ -1,0 +1,8 @@
+{
+  "weights": "SiT-XL-2-256x256.pt",
+  "steps": 50,
+  "precision": "bf16",
+  "vae": "stabilityai/sd-vae-ft-mse",
+  "eval_seed": 1000000,
+  "torch": "2.11.0+cu128"
+}

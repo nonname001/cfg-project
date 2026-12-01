@@ -1,0 +1,12 @@
+{
+  "Score (ours)": "score:lam=0.5,basis=runs/score_basis_1000_s8.npz",
+  "Condition (ours)": "cond:lam=0.25",
+  "Score + Condition (ours)": "score_cond:basis=runs/score_basis_1000_s8.npz",
+  "APG": "apg",
+  "Guidance interval": "interval:lo=0.3,hi=0.9",
+  "CADS": "cads:tau1=0.8,tau2=0.95,s=0.05",
+  "FDG": "fdg",
+  "Score + APG (ours)": "score_apg:lam=0.5,basis=runs/score_basis_1000_s8.npz",
+  "Score + CADS (ours)": "score_cads:lam=0.5,basis=runs/score_basis_1000_s8.npz",
+  "Score + late cutoff (ours)": "score_interval:hi=0.8,basis=runs/score_basis_1000_s8.npz"
+}
