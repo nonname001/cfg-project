@@ -1,0 +1,20 @@
+24 images per class (validation images 0-23); generated sets use seeds 16-39
+                     precision         centre offset                spread    on-manifold spread      subclusters used             top share
+real         0.849 [0.82,0.88]     0.153 [0.14,0.17]     0.662 [0.64,0.68]     0.446 [0.42,0.47]     5.584 [5.30,5.87]     0.328 [0.29,0.36]
+inv_w1       0.714 [0.67,0.76]     0.167 [0.16,0.18]     0.679 [0.66,0.69]     0.483 [0.46,0.51]     5.866 [5.50,6.26]     0.312 [0.28,0.35]
+inv_w4       0.781 [0.75,0.81]     0.300 [0.29,0.31]     0.457 [0.44,0.47]     0.218 [0.20,0.23]     3.355 [3.14,3.57]     0.521 [0.48,0.56]
+gen_w4       0.714 [0.66,0.77]     0.293 [0.28,0.30]     0.467 [0.46,0.48]     0.220 [0.20,0.23]     3.333 [3.12,3.56]     0.500 [0.46,0.54]
+gen_w1       0.276 [0.24,0.32]     0.386 [0.36,0.41]     0.787 [0.77,0.80]     0.689 [0.63,0.73]     5.680 [5.25,6.08]     0.318 [0.27,0.37]
+
+reconstruction check (inv_w1 vs real, per image): DINO cosine 0.952
+
+guidance applied to real images' own noise, by the commonness of the image's real subcluster (tertiles of real share):
+   rare    subclusters (real share 0.01-0.12, 59 images): kept their subcluster 0.24, moved to the class's dominant subcluster 0.29 of those that moved
+   middle  subclusters (real share 0.12-0.21, 68 images): kept their subcluster 0.41, moved to the class's dominant subcluster 0.38 of those that moved
+   common  subclusters (real share 0.21-0.33, 65 images): kept their subcluster 0.75, moved to the class's dominant subcluster 0.56 of those that moved
+
+recovered noise (Gaussian: mean square 1, low-band share 0.048):
+   rare   : mean square 1.055, low-band share 0.0458
+   middle : mean square 1.050, low-band share 0.0478
+   common : mean square 1.054, low-band share 0.0464
+   correlation across images of the subcluster's real share with mean square -0.01, with low-band share +0.04

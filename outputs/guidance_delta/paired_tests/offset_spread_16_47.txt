@@ -1,0 +1,20 @@
+              offset of centre from real  spread around own centre  directions (eff. rank)
+real (32)                          0.122                     0.673                   19.20
+w1                                 0.383                     0.794                   22.96
+cond_1                             0.236                     0.650                   20.71
+cond_0.75                          0.225                     0.596                   19.47
+cond_0.5                           0.244                     0.532                   19.39
+scalar_1                           0.214                     0.584                   18.95
+gstart_0.12                        0.251                     0.515                   18.03
+score_1                            0.251                     0.516                   18.11
+wall_3                             0.260                     0.504                   18.67
+w4                                 0.292                     0.468                   17.75
+
+(offset for 32 real images is sampling noise only; spread and directions are directly comparable)
+
+on-manifold samples only: centre offset from the real centre, vs real subsets of the same size (mean over classes)
+   w1         offset 0.500   same-size real subsets 0.233   (mean 9.4 on-manifold samples per class)
+   cond_1     offset 0.279   same-size real subsets 0.187   (mean 13.9 on-manifold samples per class)
+   cond_0.75  offset 0.245   same-size real subsets 0.160   (mean 18.1 on-manifold samples per class)
+   score_1    offset 0.276   same-size real subsets 0.146   (mean 21.9 on-manifold samples per class)
+   w4         offset 0.303   same-size real subsets 0.142   (mean 23.2 on-manifold samples per class)

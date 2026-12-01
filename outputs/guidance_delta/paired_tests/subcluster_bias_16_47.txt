@@ -1,0 +1,4 @@
+per class: correlation across subclusters of log(gen share / real share) between w1 and w4 (on-manifold samples)
+   correlations: -0.14 +0.36 +0.05 +0.34 +0.23 +0.57 -0.22 +0.14   mean +0.17
+the unguided model's most over-produced subcluster per class: real share 0.07, w1 share 0.35, w4 share 0.05
+w4's most-used subcluster per class:                real share 0.22, w1 share 0.10, w4 share 0.53
