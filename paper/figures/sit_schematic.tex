@@ -1,0 +1,127 @@
+% Schematic of SiT-L/2 (sit/models.py): (a) the whole network and CFG, (b) one block with adaLN-Zero modulation.
+% Build: cd paper/figures && latexmk -pdf sit_schematic.tex   -> sit_schematic.pdf (\includegraphics[width=\textwidth]).
+% Set \showinterventionsfalse to hide the orange tags marking where the paper's interventions act.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{libertine}
+\usepackage[libertine]{newtxmath}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds}
+\newif\ifshowinterventions \showinterventionstrue
+
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{ink2}{HTML}{6B6B6B}
+\definecolor{line}{HTML}{9C9C9C}
+\definecolor{tok}{HTML}{257DE0}   % token path
+\definecolor{cond}{HTML}{00B894}  % conditioning path
+\definecolor{tag}{HTML}{F47230}   % interventions
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\footnotesize, >={Stealth[length=2.2mm]}, line width=0.6pt, ink,
+    box/.style={draw=tok, fill=tok!8, rounded corners=2pt, align=center, minimum height=9mm, inner sep=3pt},
+    blk/.style={box, fill=tok!18, minimum width=19mm},
+    cbox/.style={draw=cond, fill=cond!10, rounded corners=2pt, align=center, minimum height=7mm, inner sep=3pt},
+    op/.style={draw=tok, fill=white, rounded corners=2pt, align=center, minimum height=7mm, inner sep=2.5pt},
+    sum/.style={draw=ink, fill=white, circle, inner sep=0pt, minimum size=4mm},
+    tagbox/.style={draw=tag, fill=tag!10, text=ink, rounded corners=6pt, font=\scriptsize, align=center, inner sep=2pt},
+    tagline/.style={draw=tag, dashed, line width=0.5pt},
+    dim/.style={font=\scriptsize, text=ink2},
+    panel/.style={font=\small\bfseries, anchor=west},
+  ]
+
+% ======================================================================== (a) the network
+\node[panel] at (-0.9, 1.9) {(a) SiT-L/2: 24 blocks, width 1024, 16 heads, 458M parameters};
+
+\node[align=center] (x) at (0, 0) {$x_t$\\[-1pt]{\scriptsize\color{ink2}$4{\times}32{\times}32$}};
+\node[box, right=7mm of x] (patch) {Patchify $2{\times}2$\\+ position emb.};
+\node[blk, right=15mm of patch] (b0) {Blocks 0--7};
+\node[blk, right=5mm of b0] (b1) {Blocks 8--15};
+\node[blk, right=5mm of b1] (b2) {Blocks 16--23};
+\node[box, right=5mm of b2] (final) {Final layer\\{\scriptsize LN, shift/scale, Linear}};
+\node[box, right=5mm of final] (unp) {Unpatchify;\\{\scriptsize keep 4 of 8 ch.}};
+\node[align=center, right=6mm of unp] (v) {$v_\theta(x_t, t, y)$\\[-1pt]{\scriptsize\color{ink2}$4{\times}32{\times}32$}};
+
+\draw[->, tok] (x) -- (patch);
+\draw[->, tok] (patch) -- node[above, dim] {256 tokens} node[below, dim] {$\times$1024} (b0);
+\draw[->, tok] (b0) -- (b1);
+\draw[->, tok] (b1) -- (b2);
+\draw[->, tok] (b2) -- (final);
+\draw[->, tok] (final) -- (unp);
+\draw[->, tok] (unp) -- (v);
+
+% conditioning
+\node[cbox, below=9mm of patch.south west, anchor=north west, xshift=-24mm] (temb) {Timestep emb.\\{\scriptsize sinusoidal + MLP}};
+\node[cbox, below=2mm of temb] (yemb) {Label emb.\\{\scriptsize table, 1000 classes + $\varnothing$}};
+\node[left=4mm of temb] (t) {$t$};
+\node[left=4mm of yemb] (y) {$y$};
+\draw[->, cond] (t) -- (temb);
+\draw[->, cond] (y) -- (yemb);
+\node[sum, draw=cond] (csum) at ($(temb.east)!0.5!(yemb.east) + (7mm, 0)$) {\scriptsize $+$};
+\draw[->, cond] (temb.east) -| (csum.north);
+\draw[->, cond] (yemb.east) -| (csum.south);
+\coordinate (cbus) at ($(csum.east) + (2mm, 0)$);
+\draw[cond, line width=0.9pt] (csum.east) -- node[above, pos=0.03, text=cond!70!ink] {$c$} (cbus -| final.south);
+\foreach \n in {b0, b1, b2, final}
+  \draw[->, cond] (cbus -| \n.south) -- node[right, dim, pos=0.45] {adaLN} (\n.south);
+
+% classifier-free guidance
+\node[draw=ink2, rounded corners=2pt, align=left, inner sep=4pt, anchor=north east, font=\scriptsize]
+  (cfg) at ($(v.east |- csum) + (0, -5mm)$)
+  {\textbf{Classifier-free guidance}: run twice, with $y$ and with $\varnothing$;\\
+   $f = v_\theta(\cdot,\varnothing) + w\,\Delta$,\quad $\Delta = v_\theta(\cdot,y) - v_\theta(\cdot,\varnothing)$,\\
+   on latent channels 0--2 only (channel 3 keeps $v_\theta(\cdot, y)$);\\
+   Euler step $x_{t+h} = x_t + h f$, 49 steps, $t$: noise $0 \to$ image $1$};
+\draw[->, ink2] (v.south) -- (v.south |- cfg.north);
+
+\ifshowinterventions
+  \node[tagbox, anchor=north] (tg1) at ($(yemb.south) + (0, -3mm)$) {condition damping\\(embedding toward $\varnothing$)};
+  \node[tagbox, anchor=east] (tg2) at ($(cfg.west) + (-4mm, 0)$) {score damping (part of $\Delta$),\\guidance interval ($w$ over $t$)};
+  \draw[tagline] (tg2.east) -- (cfg.west);
+  \node[tagbox, anchor=south] (tg3) at ($(b1.north)!0.5!(b2.north) + (0, 4mm)$) {adaLN class dependence removed after $t = 0.3$ (blocks 8--15 or 16--23)};
+  \draw[tagline] (tg3.south -| b1) -- (b1.north);
+  \draw[tagline] (tg3.south -| b2) -- (b2.north);
+\fi
+
+% ======================================================================== (b) one block
+\begin{scope}[yshift=-60mm]
+\node[panel] at (-0.9, 0.95) {(b) One SiT block (adaLN-Zero): the class enters only through $c$};
+
+\coordinate (in) at (-0.3, 0);
+\coordinate (out) at (17.6, 0);
+\node[left, align=right] at (in) {tokens\\{\scriptsize\color{ink2}$256{\times}1024$}};
+
+% attention branch
+\node[op] (ln1) at (1.4, -1.3) {LayerNorm};
+\node[op, right=4mm of ln1] (mod1) {$\cdot\,(1 + \gamma_1) + \beta_1$};
+\node[box, right=4mm of mod1, minimum height=7mm] (attn) {Self-attention\\{\scriptsize 16 heads}};
+\node[op, right=4mm of attn] (g1) {$\cdot\,\alpha_1$};
+\node[sum] (s1) at (g1.east |- in) [xshift=5mm] {\scriptsize $+$};
+% MLP branch
+\node[op] (ln2) at ($(s1) + (1.6, -1.3)$) {LayerNorm};
+\node[op, right=4mm of ln2] (mod2) {$\cdot\,(1 + \gamma_2) + \beta_2$};
+\node[box, right=4mm of mod2, minimum height=7mm] (mlp) {MLP\\{\scriptsize $1024 \to 4096 \to 1024$}};
+\node[op, right=4mm of mlp] (g2) {$\cdot\,\alpha_2$};
+\node[sum] (s2) at (g2.east |- in) [xshift=5mm] {\scriptsize $+$};
+
+\draw[tok, line width=0.9pt] (in) -- (s1.west);
+\draw[->, tok, line width=0.9pt] (s1.east) -- (s2.west);
+\draw[->, tok, line width=0.9pt] (s2.east) -- (out) node[right, ink, align=left] {to the\\next block};
+\node[dim, above] at ($(in)!0.5!(s1.west)$) {residual stream};
+\draw[->, tok] ($(in) + (0.5, 0)$) |- (ln1.west);
+\draw[->, tok] ($(s1.east) + (0.3, 0)$) |- (ln2.west);
+\foreach \a/\b in {ln1/mod1, mod1/attn, attn/g1, ln2/mod2, mod2/mlp, mlp/g2} \draw[->, tok] (\a) -- (\b);
+\draw[->, tok] (g1.east) -| (s1.south);
+\draw[->, tok] (g2.east) -| (s2.south);
+
+% modulation
+\node[cbox, anchor=north west, minimum width=134mm, minimum height=8mm, align=left] (ada) at ($(ln1.south west) + (-0.6, -1.15)$)
+  {\quad adaLN modulation: $c \to$ SiLU $\to$ Linear($1024 \to 6{\times}1024$), one per block.\;
+   Same vectors for every token and every image of a class at time $t$};
+\node[left=4mm of ada] (cin) {$c$};
+\draw[->, cond] (cin) -- (ada);
+\draw[->, cond] (ada.north -| mod1) -- node[right, dim] {shift $\beta_1$, scale $\gamma_1$} (mod1.south);
+\draw[->, cond] (ada.north -| g1) -- node[right, dim] {gate $\alpha_1$} (g1.south);
+\draw[->, cond] (ada.north -| mod2) -- node[right, dim] {$\beta_2$, $\gamma_2$} (mod2.south);
+\draw[->, cond] (ada.north -| g2) -- node[right, dim] {gate $\alpha_2$} (g2.south);
+\end{scope}
+\end{tikzpicture}
+\end{document}

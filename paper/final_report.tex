@@ -1,0 +1,498 @@
+\documentclass[sigconf,nonacm]{acmart}
+
+\usepackage{booktabs}
+
+\settopmatter{printacmref=false}
+\setlength{\emergencystretch}{1em}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+
+\newcommand{\Dt}{\Delta_t}
+\newcommand{\ind}[1]{\mathbf{1}[#1]}
+
+\begin{document}
+
+\title{Investigating Diversity Collapse in Classifier-Free Guidance}
+
+\author{Austin Zhao}
+\authornote{Worked on interventions.}
+\affiliation{%
+  \institution{Cornell University}
+  \city{New York}
+  \state{NY}
+  \country{USA}}
+\email{az392@cornell.edu}
+
+\author{Xinqi Yue}
+\authornote{Worked on literature review, metrics, and baselines.}
+\affiliation{%
+  \institution{Cornell University}
+  \city{New York}
+  \state{NY}
+  \country{USA}}
+\email{xy549@cornell.edu}
+
+\author{Edmond Kong}
+\authornotemark[1]
+\affiliation{%
+  \institution{Cornell University}
+  \city{New York}
+  \state{NY}
+  \country{USA}}
+\email{eck67@cornell.edu}
+
+\renewcommand{\shortauthors}{Zhao, Yue, and Kong}
+
+\begin{abstract}
+Generative image models use classifier-free guidance (CFG) to generate high-quality images. However, CFG is known to decrease the diversity of generated images. We investigate interventions that aim to prevent this diversity loss in the Scalable Interpolant Transformer (SiT), as well as their drawbacks, specifically their trade-off with the precision of generated images. We find that every intervention we test, including targeted damping of the guidance vector and of the class embedding, lies on the same diversity--fidelity curve as simply lowering the guidance scale. We then analyze the mechanism of diversity collapse through the model's internals and propose an explanation for the limits of diversity recovery: diversity collapse is not localized in any block, modulation parameter or attention head of SiT, and the shared class push that causes it manifests as a seed-specific push within the denoising trajectory.
+\end{abstract}
+
+\keywords{diffusion models, classifier-free guidance, sample diversity, diffusion transformers, mechanistic interpretability}
+
+\maketitle
+
+%% ===================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Diffusion models are widely used for image generation because they can produce high-quality images for both unconditional and conditional tasks. For conditional image generation, Classifier-Free Guidance (CFG), introduced by Ho and Salimans, is a common technique used to improve condition alignment~\cite{ho2022cfg}. It combines conditional and unconditional model predictions and pushes the sample towards the condition. The guidance scale $w$ controls the strength of this push. A larger scale usually makes the generated image match the class better, but it can also make images generated from different seeds more similar. This creates a trade-off between image quality and diversity. The trade-off matters in practice, since a generative model is expected to produce varied outputs that match the distribution of real-world data. If images generated from different seeds look nearly the same, the model becomes less useful in tasks such as creative design. Low diversity can also reinforce biases in the training data, since the model tends to produce the most typical appearance of each class. Thus, users usually have to pick a moderate guidance scale and accept some loss in either quality or diversity.
+
+In this report, we analyze where and in what form CFG causes diversity loss in SiT. By tracing the effect of CFG along time, frequency, network layer and direction, we find that the guidance vector is nearly identical across seeds of the same class during the first 30\% of sampling, where it applies a large shared push to all samples. This early phase settles most of the layout diversity, while semantic diversity is decided throughout the early and middle parts of sampling. This matches recent findings that cross-seed features lock in layout early in diffusion transformers~\cite{kwon2026lockin}. Inside the network, however, the class push is not localized, but spread across transformer blocks, adaLN modulation parameters and attention heads.
+
+Based on these findings, we test several training-free interventions that act only in early sampling: (1) scalar damping, which includes the guidance interval~\cite{kynkaanniemi2024interval} as a special case; (2) score damping, which removes the class-shared subspace of the guidance vector; and (3) condition damping, which shrinks the class embedding toward the unconditional embedding. All of them increase diversity, but every configuration lies on the same diversity--fidelity curve as simply lowering $w$. Our results suggest that CFG's diversity loss is a distributed effect, which may explain why interventions targeted at a specific time, direction or layer do not escape the trade-off.
+
+%% ===================================================================
+\section{Related Work}
+\label{sec:related}
+
+Recent works have explored different architectures to improve diffusion-based image generation. Peebles and Xie introduced Diffusion Transformers (DiT), which replace the traditional U-Net with a transformer conditioned through adaLN-Zero~\cite{peebles2023dit}. Ma et al.\ later proposed Scalable Interpolant Transformers (SiT), which build on the DiT architecture and extend it to an interpolant framework that covers both flow and diffusion models~\cite{ma2024sit}. We use SiT as the foundation of our experiments.
+
+Since Ho and Salimans introduced CFG, many papers have tried to reduce the diversity loss caused by large guidance scales. Some mitigate the problem through training or fine-tuning. For example, Miao et al.\ propose a reinforcement learning framework that uses reference images to construct diversity rewards, encouraging the model to better cover the reference data distribution~\cite{miao2024rl}. Other studies focus on inference-time modifications, which is closer to our work. CADS adds noise to the conditioning signal during sampling and gradually reduces it over time~\cite{sadat2024cads}. Guidance Interval applies CFG only during a selected range of sampling steps~\cite{kynkaanniemi2024interval}. Adaptive Projected Guidance (APG) modifies the guidance direction to reduce unwanted effects at high guidance scales~\cite{sadat2025apg}, and Frequency-Decoupled Guidance (FDG) applies different guidance strengths to low- and high-frequency components, using weaker guidance on the low frequencies that control global structure~\cite{sadat2025fdg}.
+
+Our methods share some ideas with these approaches. Like CADS and Guidance Interval, we target early guidance. Similar to FDG, we find that early guidance mainly affects low-frequency structure. Score damping is similar to APG in that both remove one component of the guidance, but APG computes the component separately for each sample, while our direction is shared across the class and estimated in advance from calibration noises. Condition damping is closer to CADS, since both act on the class condition, but it shrinks the class embedding towards the unconditional embedding instead of adding noise to it. We expected these targeted modifications to cost less fidelity than weakening guidance over a whole time range or frequency band, but they did not move off the diversity--fidelity curve in our experiments. Appendix~\ref{app:baselines} compares our methods with these baselines at a larger sample size.
+
+To locate diversity loss inside the network, we use activation patching~\cite{meng2022rome} and attribution patching~\cite{syed2024attribution}, tools developed mainly for language models. The work most related to ours is that of Kwon et al.~\cite{kwon2026lockin}, who found that early in sampling, features from different seeds become very similar, which locks in the layout. We see a similar effect, but focus on the role of CFG. As with our interventions, their method also lowers precision. Li et al.\ damp text conditioning in individual blocks, similar to our layer-wise analysis, but they aim to improve prompt alignment rather than diversity~\cite{li2026textailor}.
+
+%% ===================================================================
+\section{Data}
+\label{sec:data}
+
+Our data are generated by sampling SiT-L/2, a generator pretrained on ImageNet-1K; we use a community checkpoint from Hugging Face (\url{BiliSakura/SiT-diffusers}). Our data are the images it generates and the internal values (latents, guidance vectors and block activations) recorded during generation. SiT-L/2 generates $256\times256$ images conditioned on one of 1{,}000 class labels, in the $4\times32\times32$ latent space of the Stable Diffusion VAE. We sample with the Euler method on a 50-point time grid (49 steps), with time running from $t=0$ (pure noise) to $t=1$ (data). We use eight classes: golden retriever, otter, lesser panda, geyser, macaw, valley, balloon and arctic fox.
+
+Each sample starts from random noise fixed by a seed, and every method uses the same noise for the same seed, so that images can be compared across methods. Seeds 0--15 are used for calibration and for the mechanistic analyses, while seeds 16--31 are used for evaluation. This gives 128 images (16 seeds $\times$ 8 classes) per method; for the fidelity comparisons we extend the evaluation to seeds 16--47 (256 images), because precision varies considerably between 16-seed sets. As the real-image reference, we use the 1{,}300 ImageNet training images of each class. For evaluation, we decode the final latents into images with the VAE and resize them to $224\times224$ for DINOv2, in whose embedding space we measure both diversity and fidelity.
+
+\subsection{Evaluation Measures}
+\label{sec:measures}
+
+All measures are computed within each class and averaged over classes.
+
+\begin{itemize}
+  \item \textbf{Precision} (fidelity): the share of generated images that fall inside the manifold of real images of their class, where the manifold is the union of balls around each real DINOv2 embedding with radius equal to its distance to its third-nearest real neighbor~\cite{kynkaanniemi2019precision}.
+  \item \textbf{Semantic diversity}: the mean pairwise cosine distance between the DINOv2 embeddings of a class's samples.
+  \item \textbf{Typicality}: the mean cosine distance of a sample's DINOv2 embedding to the mean embedding of the real images of its class. Lower values mean more typical samples.
+  \item \textbf{On-manifold spread}: semantic diversity computed only over the samples counted as precise. Unlike plain semantic diversity, it is not inflated by unrealistic samples.
+  \item \textbf{Layout diversity}: the scale-free spread
+  \begin{equation}
+    V = 1 - \frac{\lVert \bar{z} \rVert_2^2}{\frac{1}{n}\sum_{s} \lVert z_s \rVert_2^2}
+    \label{eq:layout}
+  \end{equation}
+  of the low-frequency part $z_s = L(x_1^{(s)})$ of the final latents (spatial frequencies of at most 4 cycles per image; Section~\ref{sec:lowband}), where $\bar{z}$ is the mean of $z_s$ over the $n$ seeds. It measures how much the coarse spatial arrangement of an image varies across seeds.
+\end{itemize}
+
+%% ===================================================================
+\section{Methods}
+\label{sec:methods}
+
+Figure~\ref{fig:schematic} summarizes the SiT architecture and the two routes by which the class enters it: the label embedding, which conditions every block through adaLN-Zero, and classifier-free guidance on the output.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/sit_schematic_plain.pdf}
+  \caption{(a) SiT-L/2 and classifier-free guidance. (b) One SiT block. The class label enters only through the conditioning vector $c$, which sets the shift $\beta$, scale $\gamma$ and gate $\alpha$ of each block through adaLN-Zero modulation.}
+  \Description{Diagram of SiT-L/2: patchified latent tokens pass through 24 transformer blocks and a final layer; the timestep and label embeddings are summed into a conditioning vector that modulates every block through adaLN. A second panel shows one block, with shift, scale and gate vectors around the self-attention and MLP sublayers.}
+  \label{fig:schematic}
+\end{figure*}
+
+\subsection{Windowed Guidance}
+\label{sec:windowed}
+
+Classifier-free guidance takes a linear combination of the conditional and unconditional predictions~\cite{ho2022cfg}:
+\begin{equation}
+  \tilde{\epsilon}_\theta(x_t, c) = \epsilon_\theta(x_t) + w\big(\epsilon_\theta(x_t, c) - \epsilon_\theta(x_t)\big),
+  \label{eq:cfg}
+\end{equation}
+where the guidance strength $w$ sets the magnitude of the \emph{guidance vector} $\Delta = \epsilon_\theta(x_t, c) - \epsilon_\theta(x_t)$:
+\begin{equation}
+  \tilde{\epsilon}_\theta(x_t, c) = \epsilon_\theta(x_t) + w\Delta .
+  \label{eq:cfg-delta}
+\end{equation}
+Intuitively, $\Delta$ is the offset of the prediction for samples of class $c$ from the prediction for all plausible samples; that is, the ``unique'' direction that class $c$ takes in its denoising trajectory.
+
+SiT predicts a velocity rather than noise, and guidance is applied to it in the same way. Writing $v_\theta(x_t, t, c)$ and $v_\theta(x_t, t, \varnothing)$ for the conditional and unconditional velocities and $\Dt = v_\theta(x_t, t, c) - v_\theta(x_t, t, \varnothing)$, the guided velocity is
+\begin{equation}
+  f_t = v_\theta(x_t, t, \varnothing) + w\,\Dt = v_\theta(x_t, t, c) + (w-1)\,\Dt ,
+  \label{eq:cfg-velocity}
+\end{equation}
+so that $(w-1)\Dt$ is the \emph{excess guidance} beyond the conditional prediction. SiT guides only the first three of the four latent channels, so $\Dt \in \mathbb{R}^D$ with $D = 3 \times 32 \times 32$. Based on our observation of where diversity is lost (Section~\ref{sec:res-shared}), we let the guidance depend on the timestep $t$, which we call \emph{windowed guidance}. All of the interventions below modify guidance only during an early window $t < \tau$, with $\tau = 0.3$ unless stated otherwise, and use full guidance $w$ afterwards.
+
+\subsection{Scalar Damping and Guidance Interval}
+\label{sec:scalar}
+
+Increasing the guidance strength pushes the prediction more strongly in the direction of class $c$; conversely, decreasing it weakens this effect. We call such a decrease in $w$ during the early window \emph{scalar damping}:
+\begin{equation}
+  w_t = \begin{cases} 1 + (w-1)(1-\lambda), & t < \tau \\ w, & t \ge \tau \end{cases}
+  \label{eq:scalar}
+\end{equation}
+where $\lambda$ is the damping strength. Setting $w_t = 1$ ($\lambda = 1$) removes classifier-free guidance during the window and keeps only the conditional prediction.
+
+\paragraph{Guidance interval.}
+Scalar damping at $\lambda = 1$ is a step schedule that follows the conditional prediction before $\tau$ and applies full guidance after it. This is the guidance-interval method of Kynk\"a\"anniemi et al.~\cite{kynkaanniemi2024interval}, which disables guidance at the noisiest steps.
+
+\subsection{Score Damping}
+\label{sec:score}
+
+Scalar damping damps every direction of $\Delta$ equally. However, not all directions of $\Delta$ vary equally within a class. We therefore remove only the components of $\Delta$ along the top $k$ shared directions of the class ($k=3$).
+
+\paragraph{Shared guidance subspace.}
+On a set of calibration seeds $\mathcal{S}$ (seeds 0--15, disjoint from the evaluation seeds), we average $\Delta$ over seeds so that seed-specific components cancel and we are left with the shared class component:
+\begin{equation}
+  \bar{\Delta}_t^{(c)} = \frac{1}{|\mathcal{S}|} \sum_{s \in \mathcal{S}} \Delta_t^{(s,c)} .
+  \label{eq:mean-delta}
+\end{equation}
+We stack these means over the early steps $\mathcal{T} = \{t : t < \tau\}$ as the rows of
+\begin{equation}
+  M_c = \begin{bmatrix}
+    \big(\bar{\Delta}_t^{(c)}\big)^{\!\top}_{w=1,\; t \in \mathcal{T}} \\[2pt]
+    \big(\bar{\Delta}_t^{(c)}\big)^{\!\top}_{w=4,\; t \in \mathcal{T}}
+  \end{bmatrix}
+  \in \mathbb{R}^{2|\mathcal{T}| \times D},
+  \label{eq:stack}
+\end{equation}
+and take its (uncentered) singular value decomposition $M_c = U \Sigma V^{\top}$. Let $B_c \in \mathbb{R}^{k \times D}$ hold the first $k$ right singular vectors as orthonormal rows. The projector onto class $c$'s shared guidance subspace is
+\begin{equation}
+  P_c = B_c^{\top} B_c \in \mathbb{R}^{D \times D} .
+  \label{eq:projector}
+\end{equation}
+
+\paragraph{Damped guidance.}
+At each step, the component of the sample's own $\Dt$ inside this class-shared subspace is damped by strength $\lambda$ during the early window:
+\begin{equation}
+  \tilde{\Delta}_t = \big(I - \lambda\, \ind{t < \tau}\, P_c\big)\, \Dt ,
+  \label{eq:score-damp}
+\end{equation}
+and only the excess guidance uses the damped vector:
+\begin{equation}
+  \tilde{f}_t = v_\theta(x_t, t, c) + (w-1)\,\tilde{\Delta}_t .
+  \label{eq:score-guided}
+\end{equation}
+Equivalently, the effective guidance weight is $w$ on the orthogonal complement of the subspace and
+\begin{equation}
+  w_{\text{eff}} = 1 + (w-1)(1-\lambda)
+  \label{eq:weff}
+\end{equation}
+inside it, matching scalar damping (Eq.~\eqref{eq:scalar}) within the subspace. At $\lambda = 1$ the shared directions receive no guidance beyond the conditional prediction ($w_{\text{eff}} = 1$), while $\lambda > 1$ pushes against them.
+
+\subsection{Condition Damping}
+\label{sec:condition}
+
+Score damping edits the guidance vector after the network has produced it, so the network's internal computation at that step is unchanged. The condition vector, which encodes the class $c$, is instead passed in directly at every transformer block. \emph{Condition damping} weakens the class label at the network's input, so that the damping propagates through every transformer block. Unlike score damping, it needs no calibration.
+
+\paragraph{Class conditioning in SiT.}
+SiT maps each class label $y$, and a null label $\varnothing$ used for classifier-free guidance, to a learned embedding $e_y \in \mathbb{R}^{1024}$. This embedding is added to the timestep embedding, and the sum conditions every block through adaptive layer normalization (adaLN), which sets the scale and shift of each layer (Figure~\ref{fig:schematic}). We write $v_\theta(x_t, t, e)$ for the velocity prediction given conditioning embedding $e$, so that $\Dt = v_\theta(x_t, t, e_c) - v_\theta(x_t, t, e_\varnothing)$.
+
+\paragraph{Damped embedding.}
+During the early window, the conditional pass receives an embedding interpolated from the null embedding toward the class embedding:
+\begin{equation}
+  e'_c = e_\varnothing + \alpha_t\,(e_c - e_\varnothing),
+  \qquad
+  \alpha_t = 1 - \lambda\, \ind{t < \tau}\, \frac{w-1}{w} .
+  \label{eq:cond-embed}
+\end{equation}
+The unconditional pass is unchanged, and standard classifier-free guidance is applied with the original weight $w$:
+\begin{equation}
+  \tilde{\Delta}_t = v_\theta(x_t, t, e'_c) - v_\theta(x_t, t, e_\varnothing),
+  \qquad
+  \tilde{f}_t = v_\theta(x_t, t, e_\varnothing) + w\,\tilde{\Delta}_t .
+  \label{eq:cond-guided}
+\end{equation}
+
+\paragraph{Choice of $\alpha$.}
+The scale $\alpha_t$ is chosen so that, to first order in the embedding, the effective guidance weight during the window is $w_{\text{eff}} = w\,\alpha_t = 1 + (w-1)(1-\lambda)$, matching scalar and score damping (Appendix~\ref{app:cond}). At $\lambda = 1$, $\alpha = 1/w$ and the early steps receive approximately no guidance beyond the conditional prediction. Unlike score damping, this damping is not restricted to a subspace: it weakens the entire class signal, and it does so through the network rather than on its output.
+
+\paragraph{Differences from output-space damping.}
+Because condition damping changes the conditional prediction itself, it also affects the fourth latent channel, which SiT leaves unguided and which scalar and score damping therefore leave untouched. More importantly, condition damping changes the model's computation at each step $t$, rather than only changing how the conditional and unconditional velocities that the model outputs are combined.
+
+\paragraph{Damping by layer.}
+The class embedding is passed independently to each of SiT's 24 transformer blocks and to its final layer. We can therefore give the null embedding $e_\varnothing$ to a single layer while every other layer receives $e_c$, which isolates how much of the guidance each layer carries (Section~\ref{sec:res-local}).
+
+\subsection{Shared and Seed-Specific Push}
+\label{sec:shared-specific}
+
+The analyses below split an effect of the class into a part shared by all seeds and a part specific to each seed. For a quantity $v^{(s)} \in \mathbb{R}^{D}$ measured on seeds $s = 1, \dots, n$ of the same class at the same step, let $\bar{v} = \frac{1}{n} \sum_{s=1}^{n} v^{(s)}$ be its cross-seed mean. The \emph{shared proportion} of $v$ is
+\begin{equation}
+  S(v) = \frac{\lVert \bar{v} \rVert_2^2}{\frac{1}{n} \sum_{s=1}^{n} \lVert v^{(s)} \rVert_2^2} ,
+  \label{eq:shared}
+\end{equation}
+which is $1$ when every seed has the same $v$ and about $1/n$ when the $v^{(s)}$ are unrelated.
+
+For the guidance vector $\Delta^{(s)}$, we call $\bar{\Delta}$ the \emph{shared push} and $E^{(s)} = \Delta^{(s)} - \bar{\Delta}$ the \emph{seed-specific push}. When a patch (below) changes the guidance vector of seed $s$ to $\Delta^{(s)}_{\text{patched}}$, it removes $r^{(s)} = \Delta^{(s)} - \Delta^{(s)}_{\text{patched}}$. We measure the fraction of each part of the \emph{guidance energy} that the patch removes as
+\begin{equation}
+  \rho_{\text{shared}} = \frac{\langle \bar{r}, \bar{\Delta} \rangle}{\lVert \bar{\Delta} \rVert_2^2},
+  \qquad
+  \rho_{\text{specific}} = \frac{\sum_s \langle r^{(s)} - \bar{r}, E^{(s)} \rangle}{\sum_s \lVert E^{(s)} \rVert_2^2},
+  \label{eq:energy}
+\end{equation}
+where $\bar{r}$ is the mean of $r^{(s)}$ over seeds. A component whose patch has $\rho_{\text{shared}} \gg \rho_{\text{specific}}$ would push all seeds of a class the same way more than it shapes each seed, which is what a component responsible for diversity collapse would look like. Both fractions can be negative, when removing the component strengthens that part of the push.
+
+\subsection{adaLN Activation Patching}
+\label{sec:adaln}
+
+Adaptive Layer Normalization Zero (adaLN-Zero)~\cite{peebles2023dit} is a per-block adapter through which the class embedding enters the network, and which modulates the block's computation before and after both the self-attention and the MLP sublayers. Specifically, from the conditioning vector it produces a \emph{shift} $\beta$ and a \emph{scale} $\gamma$ applied after layer normalization, and a \emph{gate} $\alpha$ applied to the sublayer output, once for attention and once for the MLP; each is a vector in $\mathbb{R}^{1024}$ shared by all tokens (Figure~\ref{fig:schematic}b). Note that the adaLN outputs depend only on the timestep and the class, not on the input $x_t$. We perform \emph{activation patching}~\cite{meng2022rome}: we compute the adaLN outputs with the null embedding passed in, substitute them for a selected set of adaLN outputs in the conditional pass, and measure the removed guidance with Eq.~\eqref{eq:energy}. We patch one of the six modulation parameters at a time, in all blocks, on saved $w=4$ states at $t = 0.06$, $0.16$ and $0.29$ (calibration seeds 0--15). This tests whether specific adaLN activations cause diversity collapse.
+
+\subsection{Attribution Patching}
+\label{sec:attribution}
+
+We perform \emph{attribution patching}~\cite{syed2024attribution} over the outputs of the 384 attention heads (16 heads in each of 24 blocks) to determine whether specific attention heads cause diversity collapse. Patching head $h$'s conditional output $z_h$ to its null-class output $z'_h$ removes, to first order,
+\begin{equation}
+  r_h \approx J_h\,(z_h - z'_h), \qquad J_h = \frac{\partial \Delta}{\partial z_h},
+  \label{eq:attribution}
+\end{equation}
+which we insert into Eq.~\eqref{eq:energy}. We do not use activation patching here because it requires a separate forward pass per patched head; attribution patching assumes that the model behaves roughly linearly in each head's activations and needs only the extra cost of a backward pass, which gives every head at once. We use the same states and steps as for adaLN patching and check the linear estimate by exactly patching the top-ranked heads.
+
+\subsection{Low-Band Shared and Seed-Specific Patching}
+\label{sec:lowband}
+
+Low-frequency signal early in the denoising trajectory has been shown to drive diversity loss, specifically the collapse of coarse layout diversity~\cite{kwon2026lockin}. We therefore restrict our focus to the part of the state $x_t$ with spatial frequencies of at most 4 cycles across the $32\times32$ latent. Let $\mathcal{F}$ be the 2D discrete Fourier transform applied to each channel; the low-band filter is
+\begin{equation}
+  L(x) = \mathcal{F}^{-1}\big(m \odot \mathcal{F}x\big), \qquad m(\mathbf{k}) = \ind{\lVert \mathbf{k} \rVert_2 \le 4} .
+  \label{eq:lowpass}
+\end{equation}
+Let $x^{w}_{s}$ be seed $s$'s state at time $t$ in the run with guidance scale $w$. We define the class mean of the low band over the other seeds of the class,
+\begin{equation}
+  m^{w}_{s} = \frac{1}{n-1} \sum_{s' \ne s} L\big(x^{w}_{s'}\big),
+  \label{eq:class-mean}
+\end{equation}
+so that each run's low band splits as $L(x^{w}_s) = m^{w}_s + e^{w}_s$, and guidance's effect on the low band splits into two additive parts:
+\begin{equation}
+  L(x^{4}_s) - L(x^{1}_s) = \big(m^{4}_s - m^{1}_s\big) + \big(e^{4}_s - e^{1}_s\big) .
+  \label{eq:lowband-split}
+\end{equation}
+The first term is the class-wide shift, that is, how guidance moved the average sample of this class. The second is the seed-specific change, that is, how guidance moved this sample relative to that average. From this we derive two patches, each applied once at time $t$ to the $w = 1$ run, which then continues at $w = 1$:
+\begin{itemize}
+  \item \emph{Shared patching.} The sample receives guidance's class-wide coarse layout shift, while its own deviation and all higher frequency bands stay as at $w = 1$:
+  \begin{equation}
+    x^{1}_s \leftarrow x^{1}_s + \big(m^{4}_s - m^{1}_s\big) .
+    \label{eq:patch-shared}
+  \end{equation}
+  \item \emph{Seed-specific patching.} The sample keeps the $w = 1$ class mean but takes on its seed-specific $w = 4$ deviation from it:
+  \begin{equation}
+    x^{1}_s \leftarrow x^{1}_s - L(x^{1}_s) + m^{1}_s + \big(L(x^{4}_s) - m^{4}_s\big) = x^{1}_s + \big(e^{4}_s - e^{1}_s\big) .
+    \label{eq:patch-specific}
+  \end{equation}
+\end{itemize}
+
+\paragraph{Commitment.}
+To measure how far a patch, or a change of guidance during sampling, moves a sample toward its guided outcome, we place the final image $H$ on the segment from the same seed's $w = 1$ image $A$ (at 0) to its $w = 4$ image $B$ (at 1):
+\begin{equation}
+  \mu = \frac{\langle H - A,\, B - A \rangle}{\lVert B - A \rVert_2^2} ,
+  \label{eq:commit}
+\end{equation}
+computed in DINOv2 space for \emph{semantics} and in the low band of the final latents for \emph{layout}. We report medians over samples.
+
+%% ===================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Shared Guidance over the Denoising Trajectory}
+\label{sec:res-shared}
+
+Diversity decreases when the randomness introduced by the seed does not manifest in the resulting image. To investigate where in the denoising trajectory diversity is lost, we measure, averaged over the eight classes, the mean pairwise cosine similarity of $\Delta$ across seeds and the shared proportion (Eq.~\eqref{eq:shared}) of $\Delta$, of the conditional velocity $v_\theta(x_t, t, c)$ and of the unconditional velocity $v_\theta(x_t, t, \varnothing)$ (Figure~\ref{fig:shared}).
+
+We find that $\Delta$ is mostly shared among denoising trajectories of the same class before $t = 0.3$, and becomes seed-specific afterwards. Therefore, in our windowed guidance interventions, we limit the damping to $t < 0.3$.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/shared_guidance.png}
+  \caption{Within-class agreement over timestep $t$, averaged over eight classes. Top left: mean pairwise cosine similarity of $\Delta$ across seeds. Top right: shared proportion of $\Delta$. Bottom left: shared proportion of the conditional velocity $v_\theta(x_t, t, c)$ ($f_{\text{cond}}$ in the plot). Bottom right: shared proportion of the unconditional velocity $v_\theta(x_t, t, \varnothing)$ ($f_{\text{uncond}}$).}
+  \Description{Four line plots over sampling time showing that the guidance vector is highly shared across seeds of a class before t equals 0.3 and much less shared afterwards.}
+  \label{fig:shared}
+\end{figure}
+
+\subsection{The Diversity--Fidelity Curve}
+\label{sec:res-curve}
+
+We tried numerous interventions to increase diversity, including scalar, score and condition damping with various hyperparameters, as well as their combinations. In every case, diversity was gained at the cost of precision (Figure~\ref{fig:curve}). Plotting precision against typicality gives a single curve that is close to linear over the range of most interventions, with the exception of the weakest guidance: at $w = 1$, precision does not fall below that of $w = 1.5$ (0.26 for both), most likely because precision is already so low that the samples gain diversity without further precision loss. Furthermore, on-manifold spread rises almost linearly with typicality, and the interventions lie on the same curve as plain guidance at different scales $w$. In other words, at equal typicality, each intervention is about as diverse as plain guidance at some lower scale. Yet only the two weakest plain-guidance settings, $w = 1$ and $w = 1.5$, which have very low precision, produce both greater on-manifold spread and greater typicality distance than the real ImageNet images themselves. Even with the precision they give up, our interventions therefore do not recover the diversity of the original ImageNet data.
+
+Figure~\ref{fig:samples} shows samples for one class. Score damping mostly changes the layout of the $w = 4$ image (for example, seeds 17, 20 and 22 take on the composition of their $w = 1$ counterparts) while keeping its appearance, whereas strong condition damping also changes appearance and can produce visible defects, such as the grayscale images for seeds 20 and 23. All guided rows remain less varied than the real images.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/precision_typicality.png}
+  \caption{The diversity--fidelity curve (seeds 16--47, eight classes). Blue: plain guidance at $w \in \{1, 1.5, 2, 2.5, 3, 3.5, 4, 5\}$, with a quadratic fit; orange: other interventions (scalar, score and condition damping, delayed guidance starts, and further variants and combinations); star: real ImageNet images. The horizontal axis is typicality, the mean cosine distance of a sample to the real class mean in DINOv2 space. Left: precision. Right: on-manifold spread.}
+  \Description{Two scatter plots against typicality. Left: precision falls as typicality distance rises, with all interventions near the plain-guidance curve. Right: on-manifold spread rises nearly linearly with typicality distance, and all interventions lie on the plain-guidance curve below the real-image star.}
+  \label{fig:curve}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/samples_golden_retriever.jpg}
+  \caption{Golden retriever samples for seeds 16--23 under plain guidance ($w = 1$ and $w = 4$) and under each intervention, applied for $t < 0.3$ with $w = 4$ afterwards. Each column shares its initial noise. Bottom row: eight real ImageNet validation images of the class, which are not tied to any seed.}
+  \Description{A grid of golden retriever images with ten rows and eight columns. Rows from top: w equals 1, w equals 4, scalar damping, score damping, condition damping at 0.5, 0.75 and 1, score plus condition at 0.25 and 0.5, and real images. Condition damping at strength 1 produces grayscale images for two seeds.}
+  \label{fig:samples}
+\end{figure*}
+
+\subsection{Diversity Collapse Is Not Localized}
+\label{sec:res-local}
+
+To determine \emph{where} in the model diversity is lost, we perform four analyses of the \emph{class push}
+\begin{equation}
+  d_{b} = h_{b}(x_t, e_c) - h_{b}(x_t, e_\varnothing),
+  \label{eq:class-push}
+\end{equation}
+where $h_b \in \mathbb{R}^{N \times 1024}$ is the output of transformer block $b$ for the $N = 256$ tokens on the same state $x_t$.
+
+\paragraph{Activations of each block.}
+First, we observe the class push in the activations output by each block at $w = 4$ during the early window (Figure~\ref{fig:where}A). The shared proportion of the class push, $S(d_b)$ in Eq.~\eqref{eq:shared}, peaks in the earlier and middle blocks we analyze (blocks 8 and 14) and tapers off towards the final blocks, while staying far above the chance level of $1/16$. Furthermore, within the 1024-dimensional token embedding space, we find the 16 directions that capture the most \emph{push energy}, that is, the orthonormal rows $B_b \in \mathbb{R}^{16 \times 1024}$ that maximize
+\begin{equation}
+  \frac{\sum_{s} \sum_{i=1}^{N} \lVert B_b\, d^{(s)}_{b,i} \rVert_2^2}{\sum_{s} \sum_{i=1}^{N} \lVert d^{(s)}_{b,i} \rVert_2^2} ,
+  \label{eq:push-energy}
+\end{equation}
+where $d^{(s)}_{b,i}$ is token $i$ of seed $s$'s class push, and we measure how much of the seed-to-seed variation of the block's activations lies in these directions. In the middle blocks, only about 5\% of this variation lies in the push's top directions (chance: 1.6\%), while in the late blocks 20--30\% does. As middle blocks generally determine semantics and late blocks finer details, this suggests that the middle blocks push the semantics of all seeds in a similar direction, while the late blocks render that push differently for each sample. Therefore, an intervention aimed at increasing diversity must keep in mind that although the guidance vector and certain activations differ among seeds, this does not necessarily result in increased semantic diversity of the final images.
+
+Table~\ref{tab:lowband} supports this hypothesis. When we apply the low-band shared and seed-specific patches (Section~\ref{sec:lowband}) at different times, the seed-specific part carries the most semantic information past the earliest steps. At $t = 0.10$, shared patching moves the final DINOv2 embedding closer to that of $w = 4$, while from $t = 0.24$ onwards, seed-specific patching does.
+
+\begin{table}[t]
+  \caption{Low-band patching: semantic commitment (Eq.~\eqref{eq:commit}) of the $w = 1$ run toward its $w = 4$ outcome after patching the shared or the seed-specific part of $w = 4$'s low band at time $t$ (0: own $w = 1$ outcome; 1: $w = 4$ outcome). Seeds 0--15, 128 samples; medians with 95\% intervals.}
+  \label{tab:lowband}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Patched part & $t = 0.10$ & $t = 0.24$ & $t = 0.41$ \\
+    \midrule
+    Shared & \textbf{0.41} [0.33, 0.47] & 0.39 [0.35, 0.46] & 0.22 [0.18, 0.26] \\
+    Seed-specific & 0.18 [0.15, 0.21] & \textbf{0.55} [0.48, 0.62] & \textbf{0.53} [0.47, 0.56] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{adaLN modulation.}
+Second, activation patching of adaLN (Section~\ref{sec:adaln}) shows that the class push is spread among the modulation parameters, although it is concentrated in the two gates and the MLP shift (Figure~\ref{fig:where}B). However, each of these parameters carries both the shared and the seed-specific push, and no single parameter is responsible for diversity collapse.
+
+\paragraph{Attention heads.}
+Third, attribution patching of SiT's 384 attention heads (Figure~\ref{fig:where}C) shows that each head carries only a small fraction of the class push, and that the shared and seed-specific fractions are nearly equal for every head. This suggests that diversity collapse is not localized to one particular part of the model, but rather spread among attention heads.
+
+\paragraph{Layers.}
+Lastly, giving the null class to one layer at a time (Section~\ref{sec:condition}) shows that guidance does not depend on any block in particular (Figure~\ref{fig:layers}). Rather, the guidance energy removed (Eq.~\eqref{eq:energy}) is spread among blocks, with a peak of about 20\% at block 16, a middle block with great semantic influence. Furthermore, apart from the final layer and a few early blocks, no block's contribution is dominated by either the shared or the seed-specific part, once again suggesting that no single block is responsible for diversity collapse.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/class_push_where.pdf}
+  \caption{Where the class push is written ($w = 4$, calibration seeds 0--15, early window). (A) Per block: shared proportion of the class push $d_b$ (blue), and share of the seeds' variation in the block's activations that lies in the push's top-16 directions (yellow). (B) Fraction of the shared push (blue) and of the seed-specific push (orange) in the guidance vector removed by patching one adaLN modulation parameter to its null-class value in all blocks. (C) The same two fractions for each of the 384 attention heads, from attribution patching; the dotted line marks equal fractions.}
+  \Description{Three panels. A: line plot over blocks 8 to 23; the shared proportion falls from about 0.6 to 0.45, while the overlap with seed variation rises from about 0.05 to 0.3 in late blocks. B: bar chart over six adaLN parameters; gates and the MLP shift carry the most, and each carries both shared and seed-specific push. C: scatter of 384 heads lying along the diagonal, each carrying under 7 percent.}
+  \label{fig:where}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/layer_null_energy.png}
+  \caption{Fraction of the shared push (blue) and of the seed-specific part (orange) of the guidance energy (Eq.~\eqref{eq:energy}) removed when one layer receives the null class, over seeds 16--31. Error bars are 95\% intervals.}
+  \Description{Bar chart over blocks 0 to 23 and the final layer. Both fractions are spread across blocks, peaking at about 0.2 at block 16; the final layer removes shared push but slightly increases the seed-specific part.}
+  \label{fig:layers}
+\end{figure*}
+
+\subsection{The Effect of the Guidance Window on Diversity}
+\label{sec:res-window}
+
+Finally, we use windowed guidance with scalar damping to investigate the timesteps at which diversity is lost. Specifically, we apply guidance only before a cutoff, or only from a cutoff on (Tables~\ref{tab:window} and~\ref{tab:switch}). We find that early guidance mostly settles layout diversity: guidance before $t = 0.31$ alone produces 0.95 of the $w = 4$ layout, and guidance that starts only at $t = 0.31$ moves the layout just 0.05 of the way. Semantic diversity, in contrast, is decided throughout the early and middle parts of the trajectory: guidance that starts only at $t = 0.31$ still moves a sample 0.65 of the way to its $w = 4$ semantics, and guidance from $t = 0.57$ still 0.35. Consistently, guidance in either window alone removes the same amount of semantic diversity (Table~\ref{tab:window}).
+
+However, early-only guidance collapses precision (0.34, against 0.73 at $w = 4$ and 0.26 at $w = 1$), while late-only guidance keeps about half of the precision gain (0.51). Late guidance is therefore crucial for precision, at the cost of semantic diversity. We hypothesize that the same mechanism explains the loss of precision when we apply our interventions: they weaken the class signal that later guidance builds upon, which explains why they lie along a single diversity--fidelity curve (Section~\ref{sec:res-curve}).
+
+\begin{table}[t]
+  \caption{Guidance in one window only (seeds 16--47). Early-only: $w = 4$ for $t < 0.3$ and $w = 1$ after; late-only: the reverse. Precision is not reported for real images, which define the reference manifold.}
+  \label{tab:window}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    & $w = 1$ & Early-only & Late-only & $w = 4$ & Real \\
+    \midrule
+    Precision & 0.26 & 0.34 & 0.51 & 0.73 & -- \\
+    Semantic diversity & 0.655 & 0.370 & 0.370 & 0.244 & 0.494 \\
+    Typicality & 0.50 & 0.255 & 0.235 & 0.175 & 0.30 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \caption{Commitment (Eq.~\eqref{eq:commit}) of each sample to its $w = 4$ outcome when guidance switches between $w = 4$ and $w = 1$ at time $t$ (0: the seed's $w = 1$ outcome; 1: its $w = 4$ outcome). Seeds 0--15, 128 samples; medians, with 95\% intervals within $\pm 0.03$.}
+  \label{tab:switch}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    Switch at $t$ & 0.06 & 0.12 & 0.20 & 0.31 & 0.41 & 0.57 \\
+    \midrule
+    \multicolumn{7}{@{}l}{\emph{$w = 4$ before, $w = 1$ after}} \\
+    \quad Layout & 0.34 & 0.62 & 0.86 & 0.95 & 0.98 & 0.99 \\
+    \quad Semantics & 0.36 & 0.59 & 0.76 & 0.86 & 0.92 & 0.97 \\
+    \multicolumn{7}{@{}l}{\emph{$w = 1$ before, $w = 4$ after}} \\
+    \quad Layout & 0.67 & 0.33 & 0.15 & 0.05 & 0.02 & 0.01 \\
+    \quad Semantics & 0.89 & 0.84 & 0.74 & 0.65 & 0.56 & 0.35 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%% ===================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+In this report, we analyze interventions that aim to prevent diversity collapse in SiT. We find that these interventions lie along one diversity--fidelity curve, on which every intervention trades diversity for fidelity, or vice versa, at the same rate as simply changing the guidance scale. We explore the mechanism of this collapse through an analysis of model internals. Specifically, we find that diversity collapse is not localized within any particular set of activations, transformer block, adaLN modulation parameter or attention head, which makes it difficult for any diversity recovery method that targets a specific part of the model. Furthermore, the shared class push towards a similar semantic outcome manifests itself in a seed-specific manner, which further complicates any method that only reduces the shared component of the denoising trajectory, such as the shared part of the guidance vector or of the model's activations. Lastly, semantic diversity is lost throughout the early and middle parts of the denoising trajectory, where decreasing guidance, or intervening more strongly, also reduces the precision of the final images.
+
+As our interventions were too localized, future work can investigate diversity recovery through a \emph{circuit analysis} approach that searches for \emph{combinations} of model components (activations, attention heads, adaLN parameters, etc.) that together cause diversity collapse, rather than individual components. Furthermore, future work can analyze more robust generative models, trained on more diverse datasets and with richer conditioning, such as text, that does not fit neatly into classes. We hypothesize that our diversity recovery efforts were constrained because we could not perturb the class embedding in a way that remained semantically meaningful.
+
+%% ===================================================================
+\section*{AI Disclosure}
+
+Claude Code and Gemini generated all code and graphs, which were manually verified. This report was manually written by the authors.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\appendix
+
+\section*{Appendix}
+\label{app}
+
+The code for all experiments in this report is available at \url{https://github.com/nonname001/cfg-project}.
+
+\section{Comparison with Baselines}
+\label{app:baselines}
+
+Figure~\ref{fig:baselines} compares condition damping and score damping with plain CFG and with the inference-time baselines of Section~\ref{sec:related} (APG, CADS, FDG and the guidance interval), each run at several guidance scales with its setting tuned at $w = 4$, on 3{,}000 images per configuration. In within-class Vendi against IS, every method lies close to the plain-CFG curve, consistent with the single diversity--fidelity curve of Section~\ref{sec:res-curve}.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/baseline_comparison.png}
+  \caption{Each method at $w \in \{3, 4, 6\}$ (setting tuned at $w = 4$) against plain CFG (grey) and score damping at $\lambda = 1$ (red), on 3{,}000 images per configuration. Top: recall against IS. Middle: within-class Vendi score against IS. Bottom: recall against precision. Up and to the right is better.}
+  \Description{A grid of 15 scatter plots, one column each for condition damping, APG, CADS, FDG and guidance interval, and rows for recall versus IS, within-class Vendi versus IS, and recall versus precision. In the Vendi row every method lies close to the plain CFG line.}
+  \label{fig:baselines}
+\end{figure*}
+
+\section{Effective Guidance Weight of Condition Damping}
+\label{app:cond}
+
+Linearizing the network in its conditioning embedding around $e_\varnothing$,
+\begin{equation}
+  \tilde{\Delta}_t \approx J_t\,\alpha_t\,(e_c - e_\varnothing) \approx \alpha_t\,\Dt,
+  \qquad
+  J_t = \frac{\partial v_\theta(x_t, t, e)}{\partial e}\bigg|_{e = e_\varnothing},
+  \label{eq:linearize}
+\end{equation}
+so the effective guidance weight is
+\begin{equation}
+  w_{\text{eff}} = w\,\alpha_t = 1 + (w-1)(1-\lambda)
+  \label{eq:cond-weff}
+\end{equation}
+for $t < \tau$, matching the effective weight of scalar and score damping. At $\lambda = 1$, $\alpha = 1/w$ and the early steps receive approximately no guidance beyond the conditional prediction. Because the network is nonlinear in $e$, this holds only to first order, so the realized guidance strength at a given $\lambda$ can differ from that of the other methods.
+
+\end{document}

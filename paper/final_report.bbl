@@ -1,0 +1,216 @@
+%%% -*-BibTeX-*-
+%%% Do NOT edit. File created by BibTeX with style
+%%% ACM-Reference-Format-Journals [18-Jan-2012].
+
+\begin{thebibliography}{13}
+
+%%% ====================================================================
+%%% NOTE TO THE USER: you can override these defaults by providing
+%%% customized versions of any of these macros before the \bibliography
+%%% command.  Each of them MUST provide its own final punctuation,
+%%% except for \shownote{} and \showURL{}.  The latter two
+%%% do not use final punctuation, in order to avoid confusing it with
+%%% the Web address.
+%%%
+%%% To suppress output of a particular field, define its macro to expand
+%%% to an empty string, or better, \unskip, like this:
+%%%
+%%% \newcommand{\showURL}[1]{\unskip}   % LaTeX syntax
+%%%
+%%% \def \showURL #1{\unskip}           % plain TeX syntax
+%%%
+%%% ====================================================================
+
+\ifx \showCODEN    \undefined \def \showCODEN     #1{\unskip}     \fi
+\ifx \showISBNx    \undefined \def \showISBNx     #1{\unskip}     \fi
+\ifx \showISBNxiii \undefined \def \showISBNxiii  #1{\unskip}     \fi
+\ifx \showISSN     \undefined \def \showISSN      #1{\unskip}     \fi
+\ifx \showLCCN     \undefined \def \showLCCN      #1{\unskip}     \fi
+\ifx \shownote     \undefined \def \shownote      #1{#1}          \fi
+\ifx \showarticletitle \undefined \def \showarticletitle #1{#1}   \fi
+\ifx \showURL      \undefined \def \showURL       {\relax}        \fi
+% The following commands are used for tagged output and should be
+% invisible to TeX
+\providecommand\bibfield[2]{#2}
+\providecommand\bibinfo[2]{#2}
+\providecommand\natexlab[1]{#1}
+\providecommand\showeprint[2][]{arXiv:#2}
+
+\bibitem[Ho and Salimans(2022)]%
+        {ho2022cfg}
+\bibfield{author}{\bibinfo{person}{Jonathan Ho} {and} \bibinfo{person}{Tim
+  Salimans}.} \bibinfo{year}{2022}\natexlab{}.
+\newblock \showarticletitle{Classifier-Free Diffusion Guidance}.
+\newblock \bibinfo{journal}{\emph{arXiv preprint arXiv:2207.12598}}
+  (\bibinfo{year}{2022}).
+\newblock
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2207.12598}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Kwon et~al\mbox{.}(2026)]%
+        {kwon2026lockin}
+\bibfield{author}{\bibinfo{person}{Dahee Kwon}, \bibinfo{person}{Haeun Lee},
+  {and} \bibinfo{person}{Jaesik Choi}.} \bibinfo{year}{2026}\natexlab{}.
+\newblock \showarticletitle{Breaking the Lock-in: Diversifying Text-to-Image
+  Generation via Representation Modulation}. In
+  \bibinfo{booktitle}{\emph{Proceedings of the International Conference on
+  Machine Learning (ICML)}}.
+\newblock
+\newblock
+\shownote{arXiv:2606.06813}.
+
+
+\bibitem[Kynk{\"a}{\"a}nniemi et~al\mbox{.}(2024)]%
+        {kynkaanniemi2024interval}
+\bibfield{author}{\bibinfo{person}{Tuomas Kynk{\"a}{\"a}nniemi},
+  \bibinfo{person}{Miika Aittala}, \bibinfo{person}{Tero Karras},
+  \bibinfo{person}{Samuli Laine}, \bibinfo{person}{Timo Aila}, {and}
+  \bibinfo{person}{Jaakko Lehtinen}.} \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{Applying Guidance in a Limited Interval Improves
+  Sample and Distribution Quality in Diffusion Models}. In
+  \bibinfo{booktitle}{\emph{Advances in Neural Information Processing
+  Systems}}, Vol.~\bibinfo{volume}{37}. \bibinfo{pages}{122458--122483}.
+\newblock
+\href{https://doi.org/10.52202/079017-3892}{doi:\nolinkurl{10.52202/079017-3892}}
+
+
+\bibitem[Kynk{\"a}{\"a}nniemi et~al\mbox{.}(2019)]%
+        {kynkaanniemi2019precision}
+\bibfield{author}{\bibinfo{person}{Tuomas Kynk{\"a}{\"a}nniemi},
+  \bibinfo{person}{Tero Karras}, \bibinfo{person}{Samuli Laine},
+  \bibinfo{person}{Jaakko Lehtinen}, {and} \bibinfo{person}{Timo Aila}.}
+  \bibinfo{year}{2019}\natexlab{}.
+\newblock \showarticletitle{Improved Precision and Recall Metric for Assessing
+  Generative Models}. In \bibinfo{booktitle}{\emph{Advances in Neural
+  Information Processing Systems}}, Vol.~\bibinfo{volume}{32}.
+\newblock
+\urldef\tempurl%
+\url{https://arxiv.org/abs/1904.06991}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Li et~al\mbox{.}(2026)]%
+        {li2026textailor}
+\bibfield{author}{\bibinfo{person}{Binglei Li}, \bibinfo{person}{Mengping
+  Yang}, \bibinfo{person}{Zhiyu Tan}, \bibinfo{person}{Junping Zhang}, {and}
+  \bibinfo{person}{Hao Li}.} \bibinfo{year}{2026}\natexlab{}.
+\newblock \showarticletitle{{TexTailor}: Inference-Time Textual Guidance
+  Tailoring for Multimodal Diffusion Transformers}.
+\newblock \bibinfo{journal}{\emph{arXiv preprint arXiv:2601.02211}}
+  (\bibinfo{year}{2026}).
+\newblock
+
+
+\bibitem[Ma et~al\mbox{.}(2024)]%
+        {ma2024sit}
+\bibfield{author}{\bibinfo{person}{Nanye Ma}, \bibinfo{person}{Mark Goldstein},
+  \bibinfo{person}{Michael~S. Albergo}, \bibinfo{person}{Nicholas~M. Boffi},
+  \bibinfo{person}{Eric Vanden-Eijnden}, {and} \bibinfo{person}{Saining Xie}.}
+  \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{SiT}: Exploring Flow and Diffusion-Based
+  Generative Models with Scalable Interpolant Transformers}. In
+  \bibinfo{booktitle}{\emph{Computer Vision -- ECCV 2024}}
+  \emph{(\bibinfo{series}{Lecture Notes in Computer Science})}.
+  \bibinfo{pages}{23--40}.
+\newblock
+\href{https://doi.org/10.1007/978-3-031-72980-5_2}{doi:\nolinkurl{10.1007/978-3-031-72980-5_2}}
+
+
+\bibitem[Meng et~al\mbox{.}(2022)]%
+        {meng2022rome}
+\bibfield{author}{\bibinfo{person}{Kevin Meng}, \bibinfo{person}{David Bau},
+  \bibinfo{person}{Alex Andonian}, {and} \bibinfo{person}{Yonatan Belinkov}.}
+  \bibinfo{year}{2022}\natexlab{}.
+\newblock \showarticletitle{Locating and Editing Factual Associations in
+  {GPT}}. In \bibinfo{booktitle}{\emph{Advances in Neural Information
+  Processing Systems}}, Vol.~\bibinfo{volume}{35}.
+  \bibinfo{pages}{17359--17372}.
+\newblock
+
+
+\bibitem[Miao et~al\mbox{.}(2024)]%
+        {miao2024rl}
+\bibfield{author}{\bibinfo{person}{Zichen Miao}, \bibinfo{person}{Jiang Wang},
+  \bibinfo{person}{Ze Wang}, \bibinfo{person}{Zhengyuan Yang},
+  \bibinfo{person}{Lijuan Wang}, \bibinfo{person}{Qiang Qiu}, {and}
+  \bibinfo{person}{Zicheng Liu}.} \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{Training Diffusion Models Towards Diverse Image
+  Generation with Reinforcement Learning}. In
+  \bibinfo{booktitle}{\emph{Proceedings of the IEEE/CVF Conference on Computer
+  Vision and Pattern Recognition (CVPR)}}. \bibinfo{pages}{10844--10853}.
+\newblock
+
+
+\bibitem[Peebles and Xie(2023)]%
+        {peebles2023dit}
+\bibfield{author}{\bibinfo{person}{William Peebles} {and}
+  \bibinfo{person}{Saining Xie}.} \bibinfo{year}{2023}\natexlab{}.
+\newblock \showarticletitle{Scalable Diffusion Models with Transformers}. In
+  \bibinfo{booktitle}{\emph{Proceedings of the IEEE/CVF International
+  Conference on Computer Vision (ICCV)}}. \bibinfo{pages}{4172--4182}.
+\newblock
+\href{https://doi.org/10.1109/ICCV51070.2023.00387}{doi:\nolinkurl{10.1109/ICCV51070.2023.00387}}
+
+
+\bibitem[Sadat et~al\mbox{.}(2024)]%
+        {sadat2024cads}
+\bibfield{author}{\bibinfo{person}{Seyedmorteza Sadat}, \bibinfo{person}{Jakob
+  Buhmann}, \bibinfo{person}{Derek Bradley}, \bibinfo{person}{Otmar Hilliges},
+  {and} \bibinfo{person}{Romann~M. Weber}.} \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{CADS}: Unleashing the Diversity of Diffusion
+  Models through Condition-Annealed Sampling}. In \bibinfo{booktitle}{\emph{The
+  Twelfth International Conference on Learning Representations (ICLR)}}.
+\newblock
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2310.17347}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Sadat et~al\mbox{.}(2025a)]%
+        {sadat2025apg}
+\bibfield{author}{\bibinfo{person}{Seyedmorteza Sadat}, \bibinfo{person}{Otmar
+  Hilliges}, {and} \bibinfo{person}{Romann~M. Weber}.}
+  \bibinfo{year}{2025}\natexlab{a}.
+\newblock \showarticletitle{Eliminating Oversaturation and Artifacts of High
+  Guidance Scales in Diffusion Models}. In \bibinfo{booktitle}{\emph{The
+  Thirteenth International Conference on Learning Representations (ICLR)}}.
+\newblock
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2410.02416}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Sadat et~al\mbox{.}(2025b)]%
+        {sadat2025fdg}
+\bibfield{author}{\bibinfo{person}{Seyedmorteza Sadat}, \bibinfo{person}{Tobias
+  Vontobel}, \bibinfo{person}{Farnood Salehi}, {and} \bibinfo{person}{Romann~M.
+  Weber}.} \bibinfo{year}{2025}\natexlab{b}.
+\newblock \showarticletitle{Guidance in the Frequency Domain Enables
+  High-Fidelity Sampling at Low {CFG} Scales}.
+\newblock \bibinfo{journal}{\emph{arXiv preprint arXiv:2506.19713}}
+  (\bibinfo{year}{2025}).
+\newblock
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2506.19713}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Syed et~al\mbox{.}(2024)]%
+        {syed2024attribution}
+\bibfield{author}{\bibinfo{person}{Aaquib Syed}, \bibinfo{person}{Can Rager},
+  {and} \bibinfo{person}{Arthur Conmy}.} \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{Attribution Patching Outperforms Automated Circuit
+  Discovery}. In \bibinfo{booktitle}{\emph{Proceedings of the 7th BlackboxNLP
+  Workshop: Analyzing and Interpreting Neural Networks for NLP}}.
+  \bibinfo{pages}{407--416}.
+\newblock
+
+
+\end{thebibliography}
