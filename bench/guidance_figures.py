@@ -3,7 +3,7 @@
   02_alignment_within_class.png   Figure 1: within-class agreement of Delta, f_cond and f_uncond over time (alignment_shared.csv)
   03_effective_rank_pooled.png    Figure 2: effective rank by block and time at w = 1, w = 4, and their difference (subspace_pooled.csv)
 
-The helpers here (palette, read, select, header) are shared with guidance_mech_figures.py so every figure looks the same.
+The helpers here (palette, read, select, header) keep every figure in the same style.
 usage: guidance_figures.py --run <dir>
 """
 import argparse, csv

@@ -24,3 +24,12 @@ outputs/real_imagenet_val/
 
 # Run logs (sampling progress); the results they produce are saved as CSV / text
 outputs/**/*.log
+
+# LaTeX build files (the built report is paper/final_report.pdf)
+paper/*.aux
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.synctex.gz

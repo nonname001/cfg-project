@@ -1,26 +1,30 @@
 # Classifier-free guidance in SiT: code for the report
 
-This project studies **classifier-free guidance (CFG)** in SiT, a class-conditional image generator: where in sampling
-guidance removes within-class diversity, and whether damping it early can restore diversity while keeping fidelity.
-The report is `paper/main.tex`. [RESULTS.md](RESULTS.md) is the longer lab notebook of every experiment run along the way.
+This project studies **classifier-free guidance (CFG)** in SiT, a class-conditional image generator: where in sampling and
+where in the network guidance removes within-class diversity, and whether damping it early can restore diversity while keeping
+fidelity. The report is `paper/final_report.tex` (built as `paper/final_report.pdf`). [RESULTS.md](RESULTS.md) is the longer
+lab notebook of every experiment run along the way.
 
-This repository contains only the code that produces the report's results. All commands run from the project root with the
+`bench/` contains only the code that produces the report's results. All commands run from the project root with the
 project's virtual environment, `.venv/bin/python`.
 
 ## What produces what
 
-| Report item | Data | Script that computes it | Script that plots it |
-|---|---|---|---|
-| Figure 1: shared guidance over time | 16-seed run | `guidance_analysis.py` (stats) → `alignment_shared.csv` | `guidance_figures.py` → `02_alignment_within_class.png` |
-| Figure 2: effective rank, w = 4 vs w = 1 | 16-seed run | `guidance_analysis.py` (subspace) → `subspace_pooled.csv` | `guidance_figures.py` → `03_effective_rank_pooled.png` |
-| Table 2: early vs late guidance | 16-seed run + both window runs | `guidance_window.py` → `window_effects.csv` | |
-| Table 3: comparison of interventions | intervention run | `guidance_intervene_eval.py` → `intervention_results.csv` | |
-| Figure 3: effective rank under interventions | mechanistic run | `guidance_mech.py` → `mech_blocks.csv` | `guidance_mech_figures.py` → `m3b_block_rank.png` |
-| Figures 5–6: sample images (w = 1, w = 4, score damping rows) | intervention run | `guidance_intervene_eval.py --embed` → `samples/*.png` | assembled by hand |
+| Report item | Data | Scripts |
+|---|---|---|
+| Figure 2: shared guidance over time | 16-seed run (seeds 0–15) | `guidance_analysis.py` → `alignment_shared.csv`; `guidance_figures.py` → `02_alignment_within_class.png` |
+| Figure 3: the diversity–fidelity curve | night run (seeds 16–47) + real training images | `guidance_intervene.py`, `guidance_intervene_eval.py --embed`, `real_fidelity.py --fetch-train`; `one_curve.py --wfamily` |
+| Figure 4: golden retriever samples | night and mechanistic runs | `sample_grid.py` → `figures/golden_retriever_16-23.jpg` |
+| Table 1: low-band shared / seed-specific patching | patch run (seeds 0–15) | `patch_sweep.py --split-only`, `patch_analysis.py` → `patch.csv` |
+| Figure 5: where the class push is written | token run, 16-seed run | (A) `cond_tokens.py`, (B) `cond_circuit.py`, (C) `head_circuit.py`; plotted by `fig_class_push.py` |
+| Table 2: guidance in one window only | night run (seeds 16–47) + real training images | `window_fidelity.py` |
+| Table 3: commitment when guidance switches | switch run (seeds 0–15) | `switch_sweep.py`, `switch_analysis.py` → `switch.csv` |
 
-**Not produced by code in this repository.** The guidance-interval sweep for τ = 0.1, 0.2, 0.4 and 0.5 (Table 4; its
-τ = 0.3 row is `scalar_1` from Table 3), the shuffled push (Section 2.6, Table 5, the shuffled-push rows of Figures 5
-and 6), and Figure 4 (recovery vs fidelity) were made with code that is not in this repository.
+**Not produced by code in this repository.** Figure 6 (null class in one layer at a time, `paper/figures/layer_null_energy.png`)
+and the appendix comparison with APG, CADS, FDG and the guidance interval (`paper/figures/baseline_comparison.png`) were made
+with teammates' code. The block-ablation experiment of `colab/cfg_colab.ipynb` (Experiment 4) runs `guidance_block_ablate.py`,
+which the notebook loads from a zip rather than from this repository. Figure 1 (the SiT schematic) is drawn in
+`paper/figures/sit_schematic.tex`.
 
 ## Layout
 
@@ -28,7 +32,8 @@ and 6), and Figure 4 (recovery vs fidelity) were made with code that is not in t
 |---|---|
 | `sit/` | The upstream SiT repository at commit `cbde832`, **unmodified**. Every script imports its model and sampler from here. |
 | `bench/` | This project's code (described below). |
-| `paper/` | The report. |
+| `colab/` | A Colab notebook for follow-up interventions (guidance interval sweep, shuffled push, block ablation). |
+| `paper/` | The report and its figures. |
 | `pretrained_models/` | Model weights (see [Weights](#weights)). |
 | `outputs/guidance_delta/` | Each run's manifest, per-batch metadata, result tables and figures (see [Outputs](#outputs)). |
 
@@ -39,10 +44,10 @@ git clone --recurse-submodules https://github.com/nonname001/cfg-project.git
 ```
 
 Not included, because of size or licensing (see `.gitignore`): the raw experiment arrays (`.npz`, `.npy`, about 130 GB),
-the model weights, and the decoded samples and DINOv2/CLIP embeddings derived from the raw arrays. Regenerate them with the
-commands below; each batch's `metadata.json` records the SHA-256 of its noise and final latents, so a rerun can be checked
-against them. The one array included is `outputs/guidance_delta/SiT-L_2_16seeds/analysis/intervention_tables.npz`, the
-per-class subspaces the interventions need, so the intervention experiments can run without regenerating the 16-seed run.
+the model weights, the ImageNet images and their embeddings, and the decoded samples and DINOv2/CLIP embeddings derived from
+the raw arrays. Regenerate them with the commands below; each batch's `metadata.json` records the SHA-256 of its noise and final
+latents, so a rerun can be checked against them. The one array included is
+`outputs/guidance_delta/SiT-L_2_16seeds/analysis/intervention_tables.npz`, the per-class subspaces score damping needs.
 
 ## Weights
 
@@ -70,10 +75,10 @@ The scripts observe and change this in three ways, none of which edit `sit/`:
 1. **Replace `model.forward` on the instance.** `forward_with_cfg` calls `self.forward(...)` directly, so ordinary
    PyTorch forward hooks never see it. A wrapper assigned to `model.forward` records the conditional output
    `f_cond` and the unconditional output `f_uncond` at every step, then deletes itself afterwards.
-2. **Forward hooks on `model.blocks[i]`** record each transformer block's output (activations), and on
-   `model.y_embedder` change the class embedding for condition damping; hooks on blocks 13–23 do feature damping.
-3. **Wrap the function the sampler integrates**, to adjust the guided velocity after the model has run (scalar, score,
-   frequency and wrong-class damping) or to switch guidance off outside a window.
+2. **Forward hooks** on `model.blocks[i]` record each transformer block's output, on `model.y_embedder` change the class
+   embedding (condition damping), and on the adaLN modulation and attention heads patch the class dependence.
+3. **Wrap the function the sampler integrates**, to adjust the guided velocity after the model has run (scalar and score
+   damping) or to switch guidance off outside a window.
 
 Sampling always uses SiT's own `Sampler.sample_ode` with a **fixed-step Euler** solver, 50 grid points, so 49
 model calls. SiT's default solver (dopri5) is adaptive, which would make "step k" ill-defined.
@@ -83,24 +88,23 @@ model calls. SiT's default solver (dopri5) is adaptive, which would make "step k
 | Script | What it does |
 |---|---|
 | `common.py` | Shared constants (the 8 classes, null class, guided channels) and helpers: model loading, the per-seed initial noise, hashing. |
-| `guidance_capture.py` | Samples batches and stores, per batch, `trajectory.npz` (s_t, f_cond, f_uncond, Δ, initial noise, final latents) and `pooled.npy` (every block's output averaged over the 256 image tokens, both branches, every step). Options: several w values (`--ws`), a guidance window (`--window lo hi`), or named conditions including interventions (`--conditions`). `--token-steps k ...` also stores every block's unpooled output (256 tokens × 1024) at those steps as `tokens_uncond.npy` and `tokens_delta.npy` (cond − uncond, subtracted in float32), both float16, about 200 MB per step per batch. Writes each batch to a temporary folder and renames it when complete; rerunning skips finished batches. |
-| `guidance_embed.py` | Decodes each batch's final latents with the SD VAE and embeds them with DINOv2 ViT-B/14 and CLIP ViT-B/16. |
-| `guidance_analysis.py` | `stats`: within-class pairwise cosine and shared proportion S of Δ, f_cond, f_uncond. `subspace`: per-block effective rank at w = 1 and w = 4. Also the statistics helpers the other scripts import. |
-| `guidance_window.py` | Share of each w = 4 effect reproduced by guidance only early or only late, with bootstrap intervals. |
-| `guidance_intervene.py` | The interventions, saving final latents only. `--build-tables` fits the per-class subspaces score and feature damping need. The `Intervention` class here is also what `guidance_capture.py` uses. Its docstring defines every method. |
-| `guidance_intervene_eval.py` | `--embed`: decodes, embeds and classifies every sample. `--stats`: diversity recovery and fidelity retention with bootstrap intervals. |
-| `guidance_mech.py` | Per-block effective rank under each intervention. |
-| `guidance_figures.py`, `guidance_mech_figures.py` | Figures 1–3. |
-| `cond_tokens.py` | From a `--token-steps` capture: per block, step and class, how shared across seeds, spatially uniform and low-rank the token-level class push (cond − uncond) is, and how well a subspace fit on some seeds carries to others. |
-| `cond_circuit.py` | Activation patching of each block group's six adaLN modulation chunks on saved w = 4 states: how much of the class-shared versus seed-specific push each carries. |
-| `head_circuit.py` | The same split for all 384 attention heads, by attribution patching (gradients), checked by exact patching of the top heads. |
-| `real_fidelity.py` | Fetches the 50 ImageNet validation images of each class (gated dataset; needs a Hugging Face login), embeds them like generated images, and scores every condition of a run with class-conditional precision/recall and FD_DINOv2. `--fetch-train` embeds the 1,300 training images per class instead (only embeddings are kept; ~147 GB streamed). `paired_vs_cond.py`, `points.py` and `frontier_figure.py` take the real-image folder from `$REAL`. |
-| `paired_vs_cond.py` | Paired bootstrap test of each condition's layout/DINO/CLIP recovery against the condition-damping curve at the same real-image precision retention, plus paired differences between named conditions. |
-| `points.py` | Point values of precision retention and DINO/CLIP recovery for conditions on a seed range. |
-| `screen.sh` | Samples conditions into `SiT-L_2_night` for a seed range, embeds them and runs `paired_vs_cond.py` on those seeds. |
-| `joint_sample.py` | Joint sampling of a seed group with repulsion between samples of a class: in latent space (`rep`), block token activations (`frep`) or DINOv2 space of the decoded prediction (`drep`); optional global w and score damping. Same output format as `guidance_intervene.py`. |
-| `joint_screen.sh` | Samples joint conditions for one seed group into `SiT-L_2_joint`, embeds them and runs the paired test. |
-| `frontier_figure.py` | Figure: precision retention against DINO recovery on held-out seeds, with the condition-damping curve. Precision uses the real images in `$REAL`. |
+| `guidance_capture.py` | Samples batches and stores, per batch, `trajectory.npz` (s_t, f_cond, f_uncond, Δ, initial noise, final latents) and `pooled.npy` (every block's output averaged over the 256 image tokens). Options: several w values (`--ws`), a guidance window (`--window lo hi`), named interventions (`--conditions`), and `--token-steps k ...` to also store every block's unpooled output at those steps. Rerunning skips finished batches. |
+| `guidance_embed.py` | Decodes final latents with the SD VAE and embeds them with DINOv2 ViT-B/14 and CLIP ViT-B/16. |
+| `guidance_analysis.py` | `stats`: within-class pairwise cosine and shared proportion S of Δ, f_cond, f_uncond. Also the statistics helpers the other scripts import. |
+| `guidance_figures.py` | Figure 2 from `alignment_shared.csv`. |
+| `guidance_window.py` | Helpers for early/late window effects (layout band split, bootstrap intervals) imported by the analysis scripts. |
+| `guidance_intervene.py` | The interventions (scalar, score and condition damping, delayed guidance starts and the other variants on the curve), saving final latents only. `--build-tables` fits the per-class subspaces score damping needs; `--build-token-tables` fits the token bases of `tfeat`. Its docstring defines every condition. |
+| `guidance_intervene_eval.py` | `--embed`: decodes, embeds and classifies every sample of a run. |
+| `real_fidelity.py` | `--fetch-train` embeds the 1,300 ImageNet training images per class (gated dataset; needs a Hugging Face login; only embeddings are kept, ~147 GB streamed). Precision and the real-image reference of Figure 3 and Table 2 come from these. |
+| `one_curve.py` | Figure 3: precision and on-manifold spread against typicality for every condition of the night run on seeds 16–47; `--wfamily` adds the plain-guidance curve. |
+| `window_fidelity.py` | Table 2: precision, semantic diversity and typicality for w = 1, early-only, late-only and w = 4. |
+| `switch_sweep.py`, `switch_analysis.py` | Table 3: restart the saved trajectories at step k under the other guidance scale, then place each result between the seed's w = 1 and w = 4 outcomes (commitment). |
+| `patch_sweep.py`, `patch_analysis.py` | Table 1: patch the shared or seed-specific part of w = 4's low band into the w = 1 run at step k, then measure commitment. |
+| `cond_tokens.py` | Figure 5A: per block and step, how shared across seeds the token-level class push is, and how much seed variation lies in its top directions. Also writes the `tfeat` token bases. |
+| `cond_circuit.py` | Figure 5B: activation patching of each adaLN modulation chunk on saved w = 4 states. |
+| `head_circuit.py` | Figure 5C: attribution patching of all 384 attention heads, checked by exact patching of the top heads. |
+| `fig_class_push.py` | Plots Figure 5 from the three CSVs above. |
+| `sample_grid.py` | Figure 4: decodes saved final latents into a conditions × seeds grid. |
 
 ## Reproducing each result
 
@@ -110,9 +114,11 @@ the machine awake for long runs (`caffeinate -i ...`).
 ```sh
 W=pretrained_models/SiT-L-2-256_BiliSakura_2f02393/transformer.safetensors
 O=outputs/guidance_delta
+T=$O/SiT-L_2_16seeds/analysis/intervention_tables.npz
+TT=$O/SiT-L_2_tokens/analysis/token_tables.npz
 ```
 
-**Figures 1 and 2: w = 4 vs w = 1, 16 seeds**
+**16-seed run and Figure 2** (w = 4 and w = 1, seeds 0–15; also the states that Figure 5B/C, Table 1 and Table 3 start from)
 
 ```sh
 .venv/bin/python bench/guidance_capture.py --weights $W --weights-source "$SRC" --out $O/SiT-L_2_16seeds --seeds $(seq 0 15)
@@ -121,60 +127,83 @@ O=outputs/guidance_delta
 .venv/bin/python bench/guidance_figures.py --run $O/SiT-L_2_16seeds
 ```
 
-**Table 2: early vs late guidance** (needs the 16-seed run)
+**Real-image reference** (1,300 training images per class; needs `hf auth login` with access to `ILSVRC/imagenet-1k`)
 
 ```sh
-.venv/bin/python bench/guidance_capture.py --weights $W --weights-source "$SRC" --out $O/SiT-L_2_window_early --seeds $(seq 0 15) --ws 4 --window 0 0.3
-.venv/bin/python bench/guidance_capture.py --weights $W --weights-source "$SRC" --out $O/SiT-L_2_window_late  --seeds $(seq 0 15) --ws 4 --window 0.3 1.01
-.venv/bin/python bench/guidance_embed.py --run $O/SiT-L_2_window_early --ws 4
-.venv/bin/python bench/guidance_embed.py --run $O/SiT-L_2_window_late  --ws 4
-.venv/bin/python bench/guidance_window.py --base $O
+.venv/bin/python bench/real_fidelity.py --fetch-train --real outputs/real_imagenet_train
 ```
 
-The late window's upper bound is 1.01 so that the last step (t = 0.98) falls inside it.
-
-**Table 3: interventions**
+**Figure 5: where the class push is written**
 
 ```sh
-T=$O/SiT-L_2_16seeds/analysis/intervention_tables.npz
+.venv/bin/python bench/guidance_capture.py --weights $W --weights-source "$SRC" --out $O/SiT-L_2_tokens --seeds $(seq 0 15) \
+  --ws 4 --token-steps 0 3 5 8 11 14 27
+.venv/bin/python bench/cond_tokens.py --run $O/SiT-L_2_tokens
+.venv/bin/python bench/guidance_intervene.py --build-token-tables --calibration $O/SiT-L_2_tokens --token-tables $TT
+.venv/bin/python bench/cond_circuit.py --run $O/SiT-L_2_16seeds --weights $W --out $O/SiT-L_2_16seeds/analysis/cond_circuit.csv
+.venv/bin/python bench/head_circuit.py --run $O/SiT-L_2_16seeds --weights $W --out $O/SiT-L_2_16seeds/analysis/head_circuit
+.venv/bin/python bench/fig_class_push.py
+```
+
+**Figure 3 and Table 2: the night run** (seeds 16–47; tables fit on seeds 0–15, and the script refuses overlapping seeds)
+
+```sh
 .venv/bin/python bench/guidance_intervene.py --build-tables --calibration $O/SiT-L_2_16seeds --tables $T
-.venv/bin/python bench/guidance_intervene.py --tables $T --weights $W --out $O/SiT-L_2_interventions --seeds $(seq 16 31)
-.venv/bin/python bench/guidance_intervene_eval.py --run $O/SiT-L_2_interventions --embed --stats
+.venv/bin/python bench/guidance_intervene.py --tables $T --token-tables $TT --weights $W --out $O/SiT-L_2_night \
+  --seeds $(seq 16 47) --conditions w1 w4 wall_1.5 wall_2 wall_2.5 wall_3 wall_3.5 wall_5 scalar_1 late_1 score_1 \
+  cond_0.5 cond_0.75 cond_1 gstart_0.06 gstart_0.12 gstart_0.2 ...   # every condition folder in SiT-L_2_night
+.venv/bin/python bench/guidance_intervene_eval.py --run $O/SiT-L_2_night --embed
+.venv/bin/python bench/one_curve.py --wfamily
+.venv/bin/python bench/window_fidelity.py $O/SiT-L_2_night 16 47
 ```
 
-The tables are fit on seeds 0–15, and evaluation uses seeds 16–31. The script refuses overlapping seeds.
+`one_curve.py` uses every condition in `SiT-L_2_night` that has all of seeds 16–47; `late_1` is early-only guidance and
+`scalar_1` late-only guidance in Table 2.
 
-**Figure 3: effective rank under interventions**
+**Figure 4: sample grid** (needs the night run and the score + condition mixes of the mechanistic run)
 
 ```sh
 .venv/bin/python bench/guidance_capture.py --weights $W --weights-source "$SRC" --out $O/SiT-L_2_mech --tables $T --seeds $(seq 16 31) \
-  --conditions w4 score_1 cond_0.5 score_1+cond_0.5
-.venv/bin/python bench/guidance_mech.py --run $O/SiT-L_2_mech
-.venv/bin/python bench/guidance_mech_figures.py --run $O/SiT-L_2_mech
+  --conditions w4 score_1+cond_0.25 score_1+cond_0.5
+.venv/bin/python bench/sample_grid.py
 ```
+
+**Table 3: commitment when guidance switches**
+
+```sh
+.venv/bin/python bench/switch_sweep.py --run $O/SiT-L_2_16seeds --weights $W --out $O/SiT-L_2_switch --seeds $(seq 0 15) --ks 3 6 10 15 20 28
+.venv/bin/python bench/guidance_intervene_eval.py --run $O/SiT-L_2_switch --embed
+.venv/bin/python bench/switch_analysis.py $O/SiT-L_2_switch
+```
+
+Steps 3, 6, 10, 15, 20 and 28 are t = 0.06, 0.12, 0.20, 0.31, 0.41 and 0.57.
+
+**Table 1: low-band patching**
+
+```sh
+.venv/bin/python bench/patch_sweep.py --run $O/SiT-L_2_16seeds --weights $W --out $O/SiT-L_2_patch --seeds $(seq 0 15) --ks 5 12 20 \
+  --directions r1 --split-only
+.venv/bin/python bench/guidance_intervene_eval.py --run $O/SiT-L_2_patch --embed
+.venv/bin/python bench/patch_analysis.py $O/SiT-L_2_patch
+```
+
+Steps 5, 12 and 20 are t = 0.10, 0.24 and 0.41.
 
 ## Outputs
 
 | Folder | Contents |
 |---|---|
-| `SiT-L_2_16seeds/` | `w4/` and `w1/` (16 seeds each), `manifest.json`, and `analysis/` (CSV tables, embeddings, figures, intervention tables) |
-| `SiT-L_2_window_early/`, `SiT-L_2_window_late/` | Windowed-guidance runs, same layout |
-| `SiT-L_2_interventions/` | One folder per condition with `seed_N.npz` (final latents), embeddings, samples, `intervention_results.csv` |
-| `SiT-L_2_mech/` | One folder per condition and `analysis/` (`mech_blocks.csv`, figures) |
-| `SiT-L_2_tokens/` | w = 4, seeds 0-15, unpooled activations of all 24 blocks at 7 steps (`--token-steps`); `analysis/cond_tokens.csv` and `token_tables.npz` (tfeat bases) |
-| `SiT-L_2_blockcond/`, `SiT-L_2_tfeat/` | Seeds 16-31: block-group condition damping, tfeat and its combinations; `intervention_results.csv`, `real_fidelity.csv` |
-| `SiT-L_2_confirm/` | Fresh seeds 32-47: confirmation runs with all baselines |
-| `SiT-L_2_joint/` | Seeds 16-31 sampled jointly with repulsion (baselines symlinked) |
-| `figures/frontier_heldout.png` | RESULTS.md 12.7 figure |
-| `SiT-L_2_night/`, `SiT-L_2_heads/` | Seeds 16-47 (baselines symlinked from the runs above): CADS, embedding noise, tshuffle, mcond (adaLN chunk damping), lower w, skip-layer guidance, per-head damping |
-| `paired_tests/` | Outputs of `paired_vs_cond.py` and `real_fidelity.py` for every comparison in RESULTS.md section 12 |
-| `comparisons/` | Sample sheets (classes × seeds) for the interventions |
-| `night_notes.md` | Timestamped log of the circuit / overnight experiments, with every interval |
+| `SiT-L_2_16seeds/` | `w4/` and `w1/` (16 seeds each), `manifest.json`, and `analysis/` (CSV tables, figures, intervention tables, `cond_circuit.csv`, `head_circuit.csv`) |
+| `SiT-L_2_tokens/` | w = 4, seeds 0–15, unpooled activations of all 24 blocks at 7 steps; `analysis/cond_tokens.csv` and `token_tables.npz` |
+| `SiT-L_2_night/` | Seeds 16–47: plain guidance at eight scales and every intervention on the diversity–fidelity curve |
+| `SiT-L_2_mech/` | Seeds 16–31: score + condition damping mixes |
+| `SiT-L_2_switch/`, `SiT-L_2_patch/` | Switch and patch runs from the saved 16-seed states, with `analysis/switch.csv` and `analysis/patch.csv` |
+| `figures/` | `class_push_where.png`, `golden_retriever_16-23.jpg`, `one_curve_wfamily.png` |
+| `paired_tests/` | Text outputs of the analyses, e.g. `one_curve_wfamily_16_47.txt` |
+| `night_notes.md` | Timestamped log of the experiments, with every interval |
 
-These folders also hold tables and figures from earlier analyses that are not in the report (see RESULTS.md); the code that
-made them has been removed, and `SiT-L_2/`, `SiT-L_2_seeds8-15/` and `SiT-L_2_interventions_calibration/` come from runs
-the report does not use. The data saved by the removed code differs in one way from what the current `guidance_capture.py`
-writes: earlier runs also stored token activations, x̂ and per-step norms, which no report result uses.
+These folders also hold runs, tables and figures from earlier analyses that are not in the report (see RESULTS.md); the code
+that made them has been removed.
 
 **Reproducibility record.** Every run folder has a `manifest.json` with the model, weights hash, class labels, guidance
 settings, sampler, device, `sit/` commit and package versions. Every batch has a `metadata.json` with its seed, condition
@@ -187,5 +216,6 @@ does not depend on the device.
 ## Requirements
 
 Python 3.12 with torch 2.15, torchvision 0.29, torchdiffeq 0.2.5, diffusers 0.42, timm 1.0.31, numpy 2.5,
-safetensors 0.8 and matplotlib 3.11; `real_fidelity.py --fetch` also needs pyarrow (26.0) and a Hugging Face login with access to the gated `ILSVRC/imagenet-1k` dataset. The VAE (`stabilityai/sd-vae-ft-mse`), DINOv2, CLIP and the ImageNet classifier
-(`vit_base_patch16_224.augreg2_in21k_ft_in1k`) download from Hugging Face on first use.
+safetensors 0.8 and matplotlib 3.11; `real_fidelity.py --fetch-train` also needs pyarrow (26.0) and a Hugging Face login with
+access to the gated `ILSVRC/imagenet-1k` dataset. The VAE (`stabilityai/sd-vae-ft-mse`), DINOv2, CLIP and the ImageNet
+classifier (`vit_base_patch16_224.augreg2_in21k_ft_in1k`) download from Hugging Face on first use.
